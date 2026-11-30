@@ -1,0 +1,19 @@
+services:
+  hk-radar-backend:
+    build: .
+    container_name: hk-radar-backend
+    restart: unless-stopped
+    ports:
+      # 只绑定本机回环，公网访问统一走群晖反向代理，避免直接暴露 8787。
+      - "127.0.0.1:8787:8787"
+    environment:
+      - PORT=8787
+      - ALLOW_ORIGIN=https://dengfong3.github.io
+      # 可选：设置后 PWA 代理地址要带 ?token=...
+      # - ACCESS_TOKEN=换成随机长字符串
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

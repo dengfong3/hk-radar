@@ -1,0 +1,6 @@
+README.md
+Dockerfile
+docker-compose.yml
+wrangler.toml
+.wrangler/
+node_modules/

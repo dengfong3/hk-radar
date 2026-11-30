@@ -13,7 +13,113 @@
 
 > 当前已部署过 Cloudflare Worker，但 `workers.dev` 在本机网络不可达；因此国内家庭使用请走下面的 **Node 服务**。
 
-## 方式一：国内云服务器（推荐）
+## 方式一：NAS Docker（有 NAS 时优先）
+
+适用于群晖 DSM 7 Container Manager、DSM 6 Docker 套件、威联通 Container Station。
+
+> 前提：NAS 能访问东财；家宽有公网 IP；域名可加子域名；PWA 必须通过 **HTTPS 反向代理**访问容器，不能直接从 HTTPS 页面调用 `http://内网IP:8787`。
+
+### 1. 上传后端
+
+把 `backend/` 整个目录传到 NAS，例如：
+
+```text
+/volume1/docker/hk-radar-backend
+```
+
+### 2. 构建并启动
+
+SSH 登录 NAS：
+
+```bash
+cd /volume1/docker/hk-radar-backend
+docker compose up -d --build
+# DSM 6 若没有 docker compose：
+# docker-compose up -d --build
+```
+
+测试：
+
+```bash
+curl http://127.0.0.1:8787/health
+curl "http://127.0.0.1:8787/api/sector?code=sz300308"
+```
+
+局域网浏览器也可以打开 `http://NAS局域网IP:8787/health`。
+
+### 3. 群晖反向代理
+
+DSM 7：**控制面板 → 登录门户 → 高级 → 反向代理 → 新增**
+
+| 项 | 值 |
+|---|---|
+| 来源协议 | HTTPS |
+| 来源主机名 | `data.你的域名.com` |
+| 来源端口 | 443（若家宽 443 被封，改用 8443） |
+| 目标协议 | HTTP |
+| 目标主机名 | `localhost` |
+| 目标端口 | 8787 |
+
+DSM 6 在 **控制面板 → 应用程序门户 → 反向代理**。
+
+容器只绑定 `127.0.0.1:8787`，公网只能通过反向代理进入，不直接暴露 8787。
+
+### 4. 域名与证书
+
+1. 在腾讯云 DNSPod 给 `data` 加 A 记录，指向家里公网 IP（如 `113.76.20.102`）；
+2. 在腾讯云 SSL 证书控制台申请 `data.你的域名.com` 免费证书（DNS 验证，加 TXT 记录）；
+3. 下载 Nginx 格式证书，在 DSM **控制面板 → 安全性 → 证书 → 新增 → 导入**；
+4. 把证书分配给 `data.你的域名.com` 的反向代理服务。
+
+不建议只依赖群晖自带 Let's Encrypt：家宽 80 端口常被封，HTTP 验证容易失败。腾讯云免费证书用 DNS 验证更稳。
+
+### 5. 路由器端口转发
+
+| 外网端口 | 协议 | 内网目标 |
+|---|---|---|
+| 443（或 8443） | TCP | NAS 的 443（或反向代理监听端口） |
+
+- 先用手机 4G/5G 访问 `https://data.你的域名.com/health` 验证外网；
+- 如果 443 不通、8443 通，PWA 地址要写 `https://data.你的域名.com:8443`；
+- 动态公网 IP 要用 DDNS：DNSPod 的 `data` 改成 CNAME 指向 DDNS 主机名，或定时更新 A 记录。
+
+### 6. 让 PWA 使用
+
+```text
+https://dengfong3.github.io/hk-radar/?proxy=https://data.你的域名.com
+```
+
+如果用了高位端口：
+
+```text
+https://dengfong3.github.io/hk-radar/?proxy=https://data.你的域名.com:8443
+```
+
+清除代理：
+
+```js
+localStorage.removeItem("hk-radar-data-proxy");
+```
+
+### 7. 从 NAS 验证东财是否可达
+
+如果 NAS 的 IP 被东财限流，`/api/sector` 会返回 502。进入容器测试：
+
+```bash
+docker exec hk-radar-backend node -e "fetch('https://push2.eastmoney.com/api/qt/stock/get?secid=0.300308&fields=f57,f58,f127,f129').then(r=>console.log('HTTP',r.status)).catch(e=>console.error('ERR',e.message))"
+```
+
+返回 `HTTP 200` 才说明板块后端可用；如果失败，需要换出口网络或加腾讯/新浪备用源。
+
+### 8. 安全
+
+- 不要 port-forward DSM 5000/5001，只暴露反向代理的 HTTPS 端口；
+- NAS 防火墙只放行该端口；
+- 建议在 `docker-compose.yml` 设置 `ACCESS_TOKEN`，PWA 代理地址带 `?token=...`；
+- 家宽上传带宽有限，不要把接口公开给大量用户；
+- 只读行情服务，不接券商账户、不下单。
+
+## 方式二：国内云服务器（可选）
 
 ### 1. 服务器要求
 
@@ -116,7 +222,7 @@ ACCESS_TOKEN=一串随机字符
 
 如果不设 `ACCESS_TOKEN`，接口是公开只读的；不要把它当成私密数据源。
 
-## 方式二：Cloudflare Worker
+## 方式三：Cloudflare Worker
 
 Worker 代码仍在 `worker.js`，适合有海外网络或自定义域名的场景。
 
