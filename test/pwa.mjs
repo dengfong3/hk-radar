@@ -2144,7 +2144,7 @@ ok("过滤涨停/昨日连板等伪热点",
 
 /* ---------- 97) 一键同步公告名单（v1.08 起） ---------- */
 console.log("\n[公告名单同步]");
-ok("版本号升到 v1.24", html.includes('APP_VERSION = "v1.28') && html.includes("v1.28 · 2026-11-30"));
+ok("版本号升到 v1.24", html.includes('APP_VERSION = "v1.29') && html.includes("v1.29 · 2026-11-30"));
 ok("自选卡含同步公告按钮", html.includes('id="btnWatchExport"') && html.includes("同步公告"));
 ok("本机卡含动态同步公告按钮", html.includes('id="btnWatchExport2"') && html.includes("exportWatchlistForCollector"));
 ok("导出的 JSON 含 codes/names/kind", html.includes('kind: "watchlist"') && html.includes("codes: codes") && html.includes("names: names"));
@@ -2340,7 +2340,7 @@ ok("前5只 AI 完成后刷新实时简报",
   html.includes("renderTop5AICard();") && html.includes("renderAnalysisCard(true);"));
 ok("刷新时保留前5只 AI 结果对象",
   html.includes("_top5HasResult") && html.includes("else if (!_top5HasResult) st.aiTop5 = true;"));
-ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.28') && html.includes("v1.28 · 2026-11-30"));
+ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.29') && html.includes("v1.29 · 2026-11-30"));
 
 /* ---------- 110) 智能弹窗复核闸门（v1.24） ---------- */
 console.log("\n[智能弹窗复核 v1.24]");
@@ -2349,7 +2349,7 @@ ok("AI复核提示", html.includes("ALERT_REVIEW_SYSTEM") && html.includes("func
 ok("本地环境闸门", html.includes("function alertLocalReview") && html.includes("板块强、价仍在均价上方，不机械卖"));
 ok("前5只信息类只更新插页", html.includes('if (hit.level === "info")') && html.includes("changed = true;"));
 ok("复核日志与频控", html.includes("alertReviews") && html.includes("90 * 1000") && html.includes("count >= 3"));
-ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.28') && html.includes("v1.28 · 2026-11-30"));
+ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.29') && html.includes("v1.29 · 2026-11-30"));
 
 /* ---------- 111) 弹窗卖出守卫（v1.24）：低点缩量/开盘急跌不追卖 ---------- */
 console.log("\n[弹窗卖出守卫 v1.24]");
@@ -2363,7 +2363,7 @@ ok("同票90秒重复只抑制不确认",
   html.includes("同一只票90秒内已复核过：不重复弹窗") && !html.includes("if (alertAIState.last[c] && now - alertAIState.last[c] < 90 * 1000) {\n      var lr2"));
 ok("AI复核硬规则含低点缩量与动态止损",
   html.includes("价格在日内低点2%以内且5分钟量能萎缩时") && html.includes("动态支撑不是硬止损"));
-ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.28') && html.includes("v1.28 · 2026-11-30"));
+ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.29') && html.includes("v1.29 · 2026-11-30"));
 
 /* ---------- 112) 观察池 P0–P2（v1.25）：交易日/去重/弃权/技术+板块/AI复核 ---------- */
 console.log("\n[观察池 P0-P2 v1.25]");
@@ -2399,7 +2399,7 @@ ok("观察池显示 AI复核/导出台账/自动复核", poolTxt.includes("AI复
 console.log("\n[分批持仓与做T v1.27]");
 ok("持仓明细 DOM 与按钮", html.includes('id="lotSummary"') && html.includes('id="btnLotBuy"') && html.includes('id="btnLotSell"') && html.includes('id="btnLotT"'));
 ok("分批持仓函数", html.includes("function ensureLots") && html.includes("function syncPosFromLots") && html.includes("function submitLotForm") && html.includes("function renderLotBox"));
-ok("版本升到 v1.28", html.includes('APP_VERSION = "v1.28') && html.includes("v1.28 · 2026-11-30"));
+ok("版本升到 v1.29", html.includes('APP_VERSION = "v1.29') && html.includes("v1.29 · 2026-11-30"));
 const clickEl = (h, id) => { const el = h.byId(id); (el.listeners.click || []).forEach((f) => f({ target: el })); };
 const hL = makeHarness({
   code: "sh603083", watch: ["sh603083"], sound: false, chartMode: "min",
@@ -2456,13 +2456,21 @@ ok("补填底仓后总股数 300", posB.shares === 300, posB);
 ok("补填底仓后均价约 480", Math.abs(posB.cost - 480) < 0.01, posB.cost);
 ok("补填底仓后可用 100", hB.deep("lotSummary").includes("可用 100"), hB.deep("lotSummary"));
 
-console.log("\n[统一弹窗判定 v1.28]");
+console.log("\n[统一弹窗判定 v1.29]");
 ok("卡片读取统一判定缓存", html.includes("var alertGateMap = {};") && html.includes("var _g = alertGateMap[st.code]"));
 ok("未确认的卖出信号会降级为观察", html.includes("减仓观察（未确认）") && html.includes("us.gateNote"));
 ok("弹窗复核写回统一判定", html.includes("function setAlertGateDecision") &&
   html.includes("setAlertGateDecision(code, decision"));
 ok("卡片显示统一判定原因", html.includes("if (us.gateNote) h +="));
-ok("版本升到 v1.28", html.includes('APP_VERSION = "v1.28') && html.includes("v1.28 · 2026-11-30"));
+ok("版本升到 v1.29", html.includes('APP_VERSION = "v1.29') && html.includes("v1.29 · 2026-11-30"));
+
+console.log("\n[统一最终结论 v1.29]");
+ok("最终结论函数存在", html.includes("function finalVerdict(code)"));
+ok("AI前5优先于规则", html.includes('source: "AI前5"') && html.includes('source: "AI复核"'));
+ok("超短线卡使用最终结论", html.includes("最终结论（") && html.includes("us.finalNote"));
+ok("智能信号卡显示最终结论", html.includes("_fvSig") && html.includes("规则评分 "));
+ok("历史异动标注不代表当前", html.includes("历史记录，不代表当前结论"));
+ok("版本升到 v1.29", html.includes('APP_VERSION = "v1.29') && html.includes("v1.29 · 2026-11-30"));
 
 console.log(`\n结果：通过 ${pass}，失败 ${fail}`);
 process.exit(fail ? 1 : 0);
