@@ -2506,5 +2506,15 @@ ok("PWA 代理配置持久化", html.includes("var DATA_PROXY") && html.includes
 ok("PWA 代理优先直连回退", html.includes("function fetchSectorDirect") && html.includes("return fetchSectorDirect(code)") && html.includes("/api/sector?code="));
 ok("后端部署说明存在", fs.existsSync(path.join(ROOT, "backend", "README.md")) && fs.existsSync(path.join(ROOT, "backend", "wrangler.toml")));
 
+
+console.log("\n[后端 Node 服务 v1.30]");
+const backendDir = path.join(ROOT, "backend");
+ok("Node 后端服务存在", fs.existsSync(path.join(backendDir, "server.mjs")));
+ok("Node 后端复用板块加载器", fs.readFileSync(path.join(backendDir, "server.mjs"), "utf8").includes('from "./worker.js"') && fs.readFileSync(path.join(backendDir, "server.mjs"), "utf8").includes("loadSector"));
+ok("Node 后端健康/板块路由", fs.readFileSync(path.join(backendDir, "server.mjs"), "utf8").includes('path === "/health"') && fs.readFileSync(path.join(backendDir, "server.mjs"), "utf8").includes('path === "/api/sector"'));
+ok("Node 后端 CORS 可配置", fs.readFileSync(path.join(backendDir, "server.mjs"), "utf8").includes("ALLOW_ORIGIN") && fs.readFileSync(path.join(backendDir, "server.mjs"), "utf8").includes("access-control-allow-origin"));
+ok("Node 后端依赖清单", fs.existsSync(path.join(backendDir, "package.json")) && fs.existsSync(path.join(backendDir, "Dockerfile")));
+ok("Node 后端部署文档", fs.readFileSync(path.join(backendDir, "README.md"), "utf8").includes("国内云服务器") && fs.readFileSync(path.join(backendDir, "README.md"), "utf8").includes("systemd"));
+
 console.log(`\n结果：通过 ${pass}，失败 ${fail}`);
 process.exit(fail ? 1 : 0);

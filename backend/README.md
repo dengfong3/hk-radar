@@ -1,8 +1,126 @@
-# HK Radar 数据聚合 Worker
+# HK Radar 数据聚合后端
 
-这是一个可选的 **Cloudflare Worker**，只做一件事：把 PWA 最容易失败的「板块/热点」数据放到服务端抓取，并做多主机回退、翻页、重试和边缘缓存。
+这是一个可选的**后端聚合层**，只做一件事：把 PWA 最容易失败的「板块/热点」数据放到服务端抓取，并做多主机回退、翻页、重试和缓存。
 
 它不保存任何个人数据，不需要 API Key，不执行交易。
+
+## 部署方式怎么选
+
+| 方式 | 适合 | 说明 |
+|---|---|---|
+| **国内云服务器 + Node（推荐）** | 家庭长期使用 | 阿里云/腾讯云轻量服务器即可；配 HTTPS 域名后 PWA 直接调用 |
+| Cloudflare Worker | 有海外网络/自定义域名 | `workers.dev` 在国内常被 DNS 污染/阻断，不作为首选 |
+
+> 当前已部署过 Cloudflare Worker，但 `workers.dev` 在本机网络不可达；因此国内家庭使用请走下面的 **Node 服务**。
+
+## 方式一：国内云服务器（推荐）
+
+### 1. 服务器要求
+
+- 任意国内云服务器/轻量应用服务器（阿里云、腾讯云等），1 核 1G 即可；
+- Linux（Ubuntu/Debian/CentOS 均可）；
+- Node.js **18+**；
+- 一个已解析到该服务器的域名（大陆服务器通常需要 ICP 备案；香港服务器可免备案但延迟略高）；
+- 用 Caddy/Nginx 配 HTTPS；**不要用 HTTP 直接给 GitHub Pages 调用**，浏览器会拦截混合内容。
+
+### 2. 上传后端
+
+只需 `backend/` 目录：
+
+```bash
+# 本地
+scp -r backend user@你的服务器:/opt/hk-radar-backend
+```
+
+服务器上：
+
+```bash
+cd /opt/hk-radar-backend
+node -v          # 需要 >= 18
+node server.mjs  # 前台先试运行
+```
+
+另开终端测试：
+
+```bash
+curl http://127.0.0.1:8787/health
+curl "http://127.0.0.1:8787/api/sector?code=sz300308"
+```
+
+### 3. 配置 HTTPS（Caddy 示例）
+
+安装 Caddy 后，`/etc/caddy/Caddyfile`：
+
+```text
+data.example.com {
+    reverse_proxy 127.0.0.1:8787
+}
+```
+
+```bash
+sudo systemctl reload caddy
+```
+
+把 `data.example.com` 换成你的域名；Caddy 会自动申请证书。
+
+### 4. 常驻运行（systemd）
+
+`/etc/systemd/system/hk-radar-backend.service`：
+
+```ini
+[Unit]
+Description=HK Radar data backend
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/hk-radar-backend
+ExecStart=/usr/bin/node /opt/hk-radar-backend/server.mjs
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now hk-radar-backend
+sudo systemctl status hk-radar-backend
+```
+
+### 5. 让 PWA 使用
+
+打开一次：
+
+```text
+https://dengfong3.github.io/hk-radar/?proxy=https://data.example.com
+```
+
+之后 PWA 会优先走该后端；后端失败自动回退东财直连。
+
+清除代理：
+
+```js
+localStorage.removeItem("hk-radar-data-proxy");
+```
+
+### 6. 可选安全项
+
+```bash
+# 只允许自己的 PWA 域名
+ALLOW_ORIGIN=https://dengfong3.github.io
+
+# 可选 token（PWA 的 proxy 地址要带 ?token=...）
+ACCESS_TOKEN=一串随机字符
+```
+
+如果不设 `ACCESS_TOKEN`，接口是公开只读的；不要把它当成私密数据源。
+
+## 方式二：Cloudflare Worker
+
+Worker 代码仍在 `worker.js`，适合有海外网络或自定义域名的场景。
+
+详见下方原有说明；`workers.dev` 在当前网络不可用时，PWA 会自动回退直连。
 
 ## 为什么需要它
 
