@@ -2144,7 +2144,7 @@ ok("过滤涨停/昨日连板等伪热点",
 
 /* ---------- 97) 一键同步公告名单（v1.08 起） ---------- */
 console.log("\n[公告名单同步]");
-ok("版本号升到 v1.24", html.includes('APP_VERSION = "v1.26') && html.includes("v1.26 · 2026-11-30"));
+ok("版本号升到 v1.24", html.includes('APP_VERSION = "v1.27') && html.includes("v1.27 · 2026-11-30"));
 ok("自选卡含同步公告按钮", html.includes('id="btnWatchExport"') && html.includes("同步公告"));
 ok("本机卡含动态同步公告按钮", html.includes('id="btnWatchExport2"') && html.includes("exportWatchlistForCollector"));
 ok("导出的 JSON 含 codes/names/kind", html.includes('kind: "watchlist"') && html.includes("codes: codes") && html.includes("names: names"));
@@ -2340,7 +2340,7 @@ ok("前5只 AI 完成后刷新实时简报",
   html.includes("renderTop5AICard();") && html.includes("renderAnalysisCard(true);"));
 ok("刷新时保留前5只 AI 结果对象",
   html.includes("_top5HasResult") && html.includes("else if (!_top5HasResult) st.aiTop5 = true;"));
-ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.26') && html.includes("v1.26 · 2026-11-30"));
+ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.27') && html.includes("v1.27 · 2026-11-30"));
 
 /* ---------- 110) 智能弹窗复核闸门（v1.24） ---------- */
 console.log("\n[智能弹窗复核 v1.24]");
@@ -2349,7 +2349,7 @@ ok("AI复核提示", html.includes("ALERT_REVIEW_SYSTEM") && html.includes("func
 ok("本地环境闸门", html.includes("function alertLocalReview") && html.includes("板块强、价仍在均价上方，不机械卖"));
 ok("前5只信息类只更新插页", html.includes('if (hit.level === "info")') && html.includes("changed = true;"));
 ok("复核日志与频控", html.includes("alertReviews") && html.includes("90 * 1000") && html.includes("count >= 3"));
-ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.26') && html.includes("v1.26 · 2026-11-30"));
+ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.27') && html.includes("v1.27 · 2026-11-30"));
 
 /* ---------- 111) 弹窗卖出守卫（v1.24）：低点缩量/开盘急跌不追卖 ---------- */
 console.log("\n[弹窗卖出守卫 v1.24]");
@@ -2363,7 +2363,7 @@ ok("同票90秒重复只抑制不确认",
   html.includes("同一只票90秒内已复核过：不重复弹窗") && !html.includes("if (alertAIState.last[c] && now - alertAIState.last[c] < 90 * 1000) {\n      var lr2"));
 ok("AI复核硬规则含低点缩量与动态止损",
   html.includes("价格在日内低点2%以内且5分钟量能萎缩时") && html.includes("动态支撑不是硬止损"));
-ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.26') && html.includes("v1.26 · 2026-11-30"));
+ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.27') && html.includes("v1.27 · 2026-11-30"));
 
 /* ---------- 112) 观察池 P0–P2（v1.25）：交易日/去重/弃权/技术+板块/AI复核 ---------- */
 console.log("\n[观察池 P0-P2 v1.25]");
@@ -2396,10 +2396,10 @@ ok("观察池显示市场环境与增强分", poolTxt.includes("市场/板块") 
 ok("观察池显示 AI复核/导出台账/自动复核", poolTxt.includes("AI复核") && poolTxt.includes("导出台账") && poolTxt.includes("自动复核"), poolTxt.slice(0, 400));
 
 /* ---------- 113) 分批持仓与做 T 台账（v1.26） ---------- */
-console.log("\n[分批持仓与做T v1.26]");
+console.log("\n[分批持仓与做T v1.27]");
 ok("持仓明细 DOM 与按钮", html.includes('id="lotSummary"') && html.includes('id="btnLotBuy"') && html.includes('id="btnLotSell"') && html.includes('id="btnLotT"'));
 ok("分批持仓函数", html.includes("function ensureLots") && html.includes("function syncPosFromLots") && html.includes("function submitLotForm") && html.includes("function renderLotBox"));
-ok("版本升到 v1.26", html.includes('APP_VERSION = "v1.26') && html.includes("v1.26 · 2026-11-30"));
+ok("版本升到 v1.27", html.includes('APP_VERSION = "v1.27') && html.includes("v1.27 · 2026-11-30"));
 const clickEl = (h, id) => { const el = h.byId(id); (el.listeners.click || []).forEach((f) => f({ target: el })); };
 const hL = makeHarness({
   code: "sh603083", watch: ["sh603083"], sound: false, chartMode: "min",
@@ -2439,6 +2439,22 @@ const trT = hT.saved().trade.sh603083;
 ok("同一天可记录两次做 T", trT && trT.count === 2, trT);
 ok("两次 T 后总股数仍 300", hT.saved().pos.sh603083.shares === 300, hT.saved().pos.sh603083);
 ok("两次 T 后有 2 笔 T 记录", (hT.saved().tx.sh603083 || []).filter((x) => x.type === "t").length === 2, hT.saved().tx && hT.saved().tx.sh603083);
+// 复现“原有100底仓没填、先加两笔各100”的场景：补填底仓后应为300
+const hB = makeHarness({
+  code: "sh603083", watch: ["sh603083"], sound: false, chartMode: "min",
+  pos: { sh603083: { shares: 0, cost: 0, realized: 0 } }, plans: {}, trade: {}, lastFired: {},
+  lots: { sh603083: [] }, tx: { sh603083: [] }
+}, (code) => (code === "sh603083" ? aSharePayload() : null));
+try { hB.run(coreSrc); hB.run(uiSrc); } catch (e) {}
+await new Promise((r) => setTimeout(r, 300));
+clickEl(hB, "btnLotBuy"); hB.byId("lotShares").value = "100"; hB.byId("lotPrice").value = "491"; clickEl(hB, "lotSave");
+clickEl(hB, "btnLotBuy"); hB.byId("lotShares").value = "100"; hB.byId("lotPrice").value = "510"; clickEl(hB, "lotSave");
+ok("未填底仓时两笔加仓只有 200", hB.saved().pos.sh603083.shares === 200, hB.saved().pos.sh603083);
+clickEl(hB, "btnLotBase"); hB.byId("lotShares").value = "100"; hB.byId("lotPrice").value = "439"; clickEl(hB, "lotSave");
+const posB = hB.saved().pos.sh603083;
+ok("补填底仓后总股数 300", posB.shares === 300, posB);
+ok("补填底仓后均价约 480", Math.abs(posB.cost - 480) < 0.01, posB.cost);
+ok("补填底仓后可用 100", hB.deep("lotSummary").includes("可用 100"), hB.deep("lotSummary"));
 
 console.log(`\n结果：通过 ${pass}，失败 ${fail}`);
 process.exit(fail ? 1 : 0);
