@@ -2141,7 +2141,7 @@ ok("过滤涨停/昨日连板等伪热点",
 
 /* ---------- 97) 一键同步公告名单（v1.08 起） ---------- */
 console.log("\n[公告名单同步]");
-ok("版本号升到 v1.23", html.includes('APP_VERSION = "v1.23') && html.includes("v1.23 · 2026-11-28"));
+ok("版本号升到 v1.24", html.includes('APP_VERSION = "v1.24') && html.includes("v1.24 · 2026-11-30"));
 ok("自选卡含同步公告按钮", html.includes('id="btnWatchExport"') && html.includes("同步公告"));
 ok("本机卡含动态同步公告按钮", html.includes('id="btnWatchExport2"') && html.includes("exportWatchlistForCollector"));
 ok("导出的 JSON 含 codes/names/kind", html.includes('kind: "watchlist"') && html.includes("codes: codes") && html.includes("names: names"));
@@ -2320,8 +2320,8 @@ ok("验证统计含扣费后开→收", vv && Math.abs((vv.netIntraPct ?? 0) - (
   vv && { intra: vv.avgIntraPct, net: vv.netIntraPct });
 ok("累计统计含扣费后开→收与样本不足提示",
   html.includes("all.netIntra") && html.includes("样本仅") && html.includes("开→收扣费后"));
-ok("版本与防透支说明更新到 v1.23",
-  html.includes("v1.23") && html.includes("同行业最多3只"));
+ok("版本与防透支说明更新到 v1.24",
+  html.includes("v1.24") && html.includes("同行业最多3只"));
 ok("样本不足提示不继承 60px 宽度", html.includes('class="sigwhy poolwarn"') && !html.includes('class="sigwhy ld"'));
 
 /* ---------- 109) 实时分析简报：前5只 AI 回填与单只分析（v1.22） ---------- */
@@ -2337,16 +2337,30 @@ ok("前5只 AI 完成后刷新实时简报",
   html.includes("renderTop5AICard();") && html.includes("renderAnalysisCard(true);"));
 ok("刷新时保留前5只 AI 结果对象",
   html.includes("_top5HasResult") && html.includes("else if (!_top5HasResult) st.aiTop5 = true;"));
-ok("版本升到 v1.23", html.includes('APP_VERSION = "v1.23') && html.includes("v1.23 · 2026-11-28"));
+ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.24') && html.includes("v1.24 · 2026-11-30"));
 
-/* ---------- 110) 智能弹窗复核闸门（v1.23） ---------- */
-console.log("\n[智能弹窗复核 v1.23]");
+/* ---------- 110) 智能弹窗复核闸门（v1.24） ---------- */
+console.log("\n[智能弹窗复核 v1.24]");
 ok("弹窗先过智能闸门", html.includes("function smartAlertGate") && html.includes("function fire(sig") && html.includes("fireNow(sig"));
 ok("AI复核提示", html.includes("ALERT_REVIEW_SYSTEM") && html.includes("function aiAlertReview") && html.includes("AI复核"));
 ok("本地环境闸门", html.includes("function alertLocalReview") && html.includes("板块强、价仍在均价上方，不机械卖"));
 ok("前5只信息类只更新插页", html.includes('if (hit.level === "info")') && html.includes("changed = true;"));
 ok("复核日志与频控", html.includes("alertReviews") && html.includes("90 * 1000") && html.includes("count >= 3"));
-ok("版本升到 v1.23", html.includes('APP_VERSION = "v1.23') && html.includes("v1.23 · 2026-11-28"));
+ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.24') && html.includes("v1.24 · 2026-11-30"));
+
+/* ---------- 111) 弹窗卖出守卫（v1.24）：低点缩量/开盘急跌不追卖 ---------- */
+console.log("\n[弹窗卖出守卫 v1.24]");
+ok("有本地卖出守卫", html.includes("function alertSellGuard") && html.includes("function alert5mShrink"));
+ok("卖出守卫识别开盘噪声/日内低点/动态支撑",
+  html.includes("开盘前30分钟噪声大") && html.includes("日内低点2%内") && html.includes("动态支撑不是硬止损"));
+ok("止损来源可区分 plan/cost/dynamic",
+  html.includes("sellStopSource") && html.includes('sellStopSource = "plan"') && html.includes('sellStopSource = "dynamic"'));
+ok("智能闸门先过卖出守卫", html.includes("var sg = alertSellGuard") && html.includes("applyAlertReview(sig, px, c, nm, sg, true)"));
+ok("同票90秒重复只抑制不确认",
+  html.includes("同一只票90秒内已复核过：不重复弹窗") && !html.includes("if (alertAIState.last[c] && now - alertAIState.last[c] < 90 * 1000) {\n      var lr2"));
+ok("AI复核硬规则含低点缩量与动态止损",
+  html.includes("价格在日内低点2%以内且5分钟量能萎缩时") && html.includes("动态支撑不是硬止损"));
+ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.24') && html.includes("v1.24 · 2026-11-30"));
 
 console.log(`\n结果：通过 ${pass}，失败 ${fail}`);
 process.exit(fail ? 1 : 0);
