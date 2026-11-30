@@ -1,0 +1,13 @@
+name = "hk-radar-data"
+main = "worker.js"
+compatibility_date = "2026-11-30"
+
+# 免费版即可。无需 KV / D1 / 变量。
+# 部署：
+#   cd backend
+#   npx wrangler login
+#   npx wrangler deploy
+#
+# 部署后把 https://hk-radar-data.<你的子域>.workers.dev 通过 PWA 的
+# ?proxy= 参数设置一次，例如：
+#   https://dengfong3.github.io/hk-radar/?proxy=https://hk-radar-data.xxx.workers.dev
