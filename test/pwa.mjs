@@ -2141,7 +2141,7 @@ ok("过滤涨停/昨日连板等伪热点",
 
 /* ---------- 97) 一键同步公告名单（v1.08 起） ---------- */
 console.log("\n[公告名单同步]");
-ok("版本号升到 v1.24", html.includes('APP_VERSION = "v1.24') && html.includes("v1.24 · 2026-11-30"));
+ok("版本号升到 v1.24", html.includes('APP_VERSION = "v1.25') && html.includes("v1.25 · 2026-11-30"));
 ok("自选卡含同步公告按钮", html.includes('id="btnWatchExport"') && html.includes("同步公告"));
 ok("本机卡含动态同步公告按钮", html.includes('id="btnWatchExport2"') && html.includes("exportWatchlistForCollector"));
 ok("导出的 JSON 含 codes/names/kind", html.includes('kind: "watchlist"') && html.includes("codes: codes") && html.includes("names: names"));
@@ -2297,7 +2297,7 @@ ok("ST/退市股不进入观察池", stPick.picks.length === 0, stPick.picks.map
 const nPick = C.rankPoolCandidates({ up: [{ code: "sh600001", name: "N新股", price: 20, chgPct: 2, high: 20.2, low: 19, volRatio: 1.5, turnover: 4, flowAmt: 1e8, flowPct: 8 }] }, { limit: 5 });
 ok("N/C 开头新股不进入观察池", nPick.picks.length === 0, nPick.picks.map((p) => p.name));
 ok("验证口径版本化，旧缓存会重算",
-  html.includes("POOL_VERIFY_VER = 2") && html.includes("p.verify.ver !== POOL_VERIFY_VER") &&
+  html.includes("POOL_VERIFY_VER = 3") && html.includes("p.verify.ver !== POOL_VERIFY_VER") &&
   html.includes("ver: POOL_VERIFY_VER"));
 const vv = C.poolVerifyStats([{ code: "x", close: 10 }], { x: [{ date: "2026-10-24", o: 10.2, c: 9.8, h: 10.5 }] }, "2026-10-23");
 ok("收盘/最高口径不再复制开盘",
@@ -2321,7 +2321,7 @@ ok("验证统计含扣费后开→收", vv && Math.abs((vv.netIntraPct ?? 0) - (
 ok("累计统计含扣费后开→收与样本不足提示",
   html.includes("all.netIntra") && html.includes("样本仅") && html.includes("开→收扣费后"));
 ok("版本与防透支说明更新到 v1.24",
-  html.includes("v1.24") && html.includes("同行业最多3只"));
+  html.includes("v1.25") && html.includes("同行业最多3只"));
 ok("样本不足提示不继承 60px 宽度", html.includes('class="sigwhy poolwarn"') && !html.includes('class="sigwhy ld"'));
 
 /* ---------- 109) 实时分析简报：前5只 AI 回填与单只分析（v1.22） ---------- */
@@ -2337,7 +2337,7 @@ ok("前5只 AI 完成后刷新实时简报",
   html.includes("renderTop5AICard();") && html.includes("renderAnalysisCard(true);"));
 ok("刷新时保留前5只 AI 结果对象",
   html.includes("_top5HasResult") && html.includes("else if (!_top5HasResult) st.aiTop5 = true;"));
-ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.24') && html.includes("v1.24 · 2026-11-30"));
+ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.25') && html.includes("v1.25 · 2026-11-30"));
 
 /* ---------- 110) 智能弹窗复核闸门（v1.24） ---------- */
 console.log("\n[智能弹窗复核 v1.24]");
@@ -2346,7 +2346,7 @@ ok("AI复核提示", html.includes("ALERT_REVIEW_SYSTEM") && html.includes("func
 ok("本地环境闸门", html.includes("function alertLocalReview") && html.includes("板块强、价仍在均价上方，不机械卖"));
 ok("前5只信息类只更新插页", html.includes('if (hit.level === "info")') && html.includes("changed = true;"));
 ok("复核日志与频控", html.includes("alertReviews") && html.includes("90 * 1000") && html.includes("count >= 3"));
-ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.24') && html.includes("v1.24 · 2026-11-30"));
+ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.25') && html.includes("v1.25 · 2026-11-30"));
 
 /* ---------- 111) 弹窗卖出守卫（v1.24）：低点缩量/开盘急跌不追卖 ---------- */
 console.log("\n[弹窗卖出守卫 v1.24]");
@@ -2360,7 +2360,37 @@ ok("同票90秒重复只抑制不确认",
   html.includes("同一只票90秒内已复核过：不重复弹窗") && !html.includes("if (alertAIState.last[c] && now - alertAIState.last[c] < 90 * 1000) {\n      var lr2"));
 ok("AI复核硬规则含低点缩量与动态止损",
   html.includes("价格在日内低点2%以内且5分钟量能萎缩时") && html.includes("动态支撑不是硬止损"));
-ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.24') && html.includes("v1.24 · 2026-11-30"));
+ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.25') && html.includes("v1.25 · 2026-11-30"));
+
+/* ---------- 112) 观察池 P0–P2（v1.25）：交易日/去重/弃权/技术+板块/AI复核 ---------- */
+console.log("\n[观察池 P0-P2 v1.25]");
+ok("P0 交易日守卫与周末拒绝", html.includes("function poolTradingDay") && html.includes("今天不是交易日（周末）"));
+ok("P0 picks 签名去重", html.includes("function poolSignature") && html.includes("seenSig[sig]") && html.includes("dupSkipped"));
+ok("P0 弃权阈值与原因", html.includes("POOL_MIN_PICKS = 5") && html.includes("POOL_MIN_TOP_SCORE = 10") && html.includes("今日弃权，不硬凑推荐"));
+ok("P0 台账导出", html.includes("function poolExport") && html.includes("hk-radar-pool-ledger-") && html.includes("pool-ledger"));
+ok("P1 行业榜/技术/增强", html.includes("function fetchIndustryBoardMap") && html.includes("function computePoolTech") && html.includes("function enrichPoolCandidates"));
+ok("P1 技术指标计算", html.includes("function poolSma") && html.includes("function poolRsi") && html.includes("function poolAtr") && html.includes("MA20下"));
+ok("P2 AI 只允许 keep/watch/reject", html.includes("function poolAISystemPrompt") && html.includes("keep|watch|reject") && html.includes("绝对不能新增股票"));
+ok("P2 AI 解析/调用/失败回退", html.includes("function parsePoolAI") && html.includes("function callPoolAI") && html.includes("function generatePoolAIReview") && html.includes("aiError"));
+ok("P2 AI 手动按钮与自动开关", html.includes('id="btnPoolAI"') && html.includes('id="chkPoolAI"') && html.includes("aiPoolAuto"));
+const poolToday = C.todayStr();
+const hP = makeHarness({ watch: [], aiKey: "sk-test", aiPoolAuto: false,
+  pools: [{ date: poolToday, genAt: Date.now(), algo: "v1.25", listsOk: 5, listsTotal: 5, source: "em",
+    market: { upRatio: 0.7, avgChg: 1.25, boards: 30 }, abstain: false,
+    picks: [
+      { code: "sh600001", name: "测试甲", price: 20, chgPct: 2.1, score: 18, enhScore: 23, industry: "银行", industryChg: 1.8, industryRank: 4, volRatio: 1.5, turnover: 4, flowAmt: 1e8, tech: { rsi: 58, ma20: 19.5, atrPct: 3.1, volRatio5_20: 1.2 }, reasons: ["站上MA20"], risks: [] },
+      { code: "sh600002", name: "测试乙", price: 12, chgPct: 1.2, score: 14, enhScore: 17, industry: "银行", industryChg: 1.8, industryRank: 4, volRatio: 1.3, turnover: 3, flowAmt: 6e7, tech: { rsi: 52, ma20: 11.8, atrPct: 2.6, volRatio5_20: 1.1 }, reasons: [], risks: [] },
+      { code: "sh600003", name: "测试丙", price: 30, chgPct: 1.8, score: 13, enhScore: 15, industry: "半导体", industryChg: 3.2, industryRank: 2, volRatio: 1.6, turnover: 5, flowAmt: 9e7, tech: { rsi: 62, ma20: 29.1, atrPct: 4.2, volRatio5_20: 1.4 }, reasons: [], risks: [] },
+      { code: "sh600004", name: "测试丁", price: 40, chgPct: 0.8, score: 12, enhScore: 14, industry: "半导体", industryChg: 3.2, industryRank: 2, volRatio: 1.2, turnover: 3, flowAmt: 5e7, tech: { rsi: 55, ma20: 39.5, atrPct: 3.0, volRatio5_20: 1.1 }, reasons: [], risks: [] },
+      { code: "sh600005", name: "测试戊", price: 50, chgPct: 1.1, score: 11, enhScore: 12, industry: "医药", industryChg: 0.5, industryRank: 12, volRatio: 1.4, turnover: 4, flowAmt: 4e7, tech: { rsi: 50, ma20: 50.5, atrPct: 3.8, volRatio5_20: 1.0 }, reasons: [], risks: [] }
+    ] }] }, () => null);
+let poolThrew = null;
+try { hP.run(coreSrc); hP.run(uiSrc); } catch (e) { poolThrew = e; }
+ok("观察池渲染无异常", !poolThrew, poolThrew && poolThrew.message);
+await new Promise((r) => setTimeout(r, 300));
+const poolTxt = hP.deep("poolBox");
+ok("观察池显示市场环境与增强分", poolTxt.includes("市场/板块") && poolTxt.includes("分"), poolTxt.slice(0, 300));
+ok("观察池显示 AI复核/导出台账/自动复核", poolTxt.includes("AI复核") && poolTxt.includes("导出台账") && poolTxt.includes("自动复核"), poolTxt.slice(0, 400));
 
 console.log(`\n结果：通过 ${pass}，失败 ${fail}`);
 process.exit(fail ? 1 : 0);
