@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 单文件 PWA 验证：
  *   1) 静态检查：手机 meta / manifest / 免责 / 无内置个人计划 / 所有 id 都存在
  *   2) 场景一：A 股 603083 + 用户自定计划 + 持仓 → 人民币口径 / 用户档位 / 计划摘要
@@ -2144,7 +2144,7 @@ ok("过滤涨停/昨日连板等伪热点",
 
 /* ---------- 97) 一键同步公告名单（v1.08 起） ---------- */
 console.log("\n[公告名单同步]");
-ok("版本号升到 v1.24", html.includes('APP_VERSION = "v1.31') && html.includes("v1.31 · 2026-12-01"));
+ok("版本号升到 v1.24", html.includes('APP_VERSION = "v1.32') && html.includes("v1.32 · 2026-12-02"));
 ok("自选卡含同步公告按钮", html.includes('id="btnWatchExport"') && html.includes("同步公告"));
 ok("本机卡含动态同步公告按钮", html.includes('id="btnWatchExport2"') && html.includes("exportWatchlistForCollector"));
 ok("导出的 JSON 含 codes/names/kind", html.includes('kind: "watchlist"') && html.includes("codes: codes") && html.includes("names: names"));
@@ -2340,7 +2340,7 @@ ok("前5只 AI 完成后刷新实时简报",
   html.includes("renderTop5AICard();") && html.includes("renderAnalysisCard(true);"));
 ok("刷新时保留前5只 AI 结果对象",
   html.includes("_top5HasResult") && html.includes("else if (!_top5HasResult) st.aiTop5 = true;"));
-ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.31') && html.includes("v1.31 · 2026-12-01"));
+ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.32') && html.includes("v1.32 · 2026-12-02"));
 
 /* ---------- 110) 智能弹窗复核闸门（v1.24） ---------- */
 console.log("\n[智能弹窗复核 v1.24]");
@@ -2349,7 +2349,7 @@ ok("AI复核提示", html.includes("ALERT_REVIEW_SYSTEM") && html.includes("func
 ok("本地环境闸门", html.includes("function alertLocalReview") && html.includes("板块强、价仍在均价上方，不机械卖"));
 ok("前5只信息类只更新插页", html.includes('if (hit.level === "info")') && html.includes("changed = true;"));
 ok("复核日志与频控", html.includes("alertReviews") && html.includes("90 * 1000") && html.includes("count >= 3"));
-ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.31') && html.includes("v1.31 · 2026-12-01"));
+ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.32') && html.includes("v1.32 · 2026-12-02"));
 
 /* ---------- 111) 弹窗卖出守卫（v1.24）：低点缩量/开盘急跌不追卖 ---------- */
 console.log("\n[弹窗卖出守卫 v1.24]");
@@ -2363,7 +2363,7 @@ ok("同票90秒重复只抑制不确认",
   html.includes("同一只票90秒内已复核过：不重复弹窗") && !html.includes("if (alertAIState.last[c] && now - alertAIState.last[c] < 90 * 1000) {\n      var lr2"));
 ok("AI复核硬规则含低点缩量与动态止损",
   html.includes("价格在日内低点2%以内且5分钟量能萎缩时") && html.includes("动态支撑不是硬止损"));
-ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.31') && html.includes("v1.31 · 2026-12-01"));
+ok("版本升到 v1.24", html.includes('APP_VERSION = "v1.32') && html.includes("v1.32 · 2026-12-02"));
 
 /* ---------- 112) 观察池 P0–P2（v1.25）：交易日/去重/弃权/技术+板块/AI复核 ---------- */
 console.log("\n[观察池 P0-P2 v1.25]");
@@ -2399,7 +2399,7 @@ ok("观察池显示 AI复核/导出台账/自动复核", poolTxt.includes("AI复
 console.log("\n[分批持仓与做T v1.27]");
 ok("持仓明细 DOM 与按钮", html.includes('id="lotSummary"') && html.includes('id="btnLotBuy"') && html.includes('id="btnLotSell"') && html.includes('id="btnLotT"'));
 ok("分批持仓函数", html.includes("function ensureLots") && html.includes("function syncPosFromLots") && html.includes("function submitLotForm") && html.includes("function renderLotBox"));
-ok("版本升到 v1.30", html.includes('APP_VERSION = "v1.31') && html.includes("v1.31 · 2026-12-01"));
+ok("版本升到 v1.30", html.includes('APP_VERSION = "v1.32') && html.includes("v1.32 · 2026-12-02"));
 const clickEl = (h, id) => { const el = h.byId(id); (el.listeners.click || []).forEach((f) => f({ target: el })); };
 const hL = makeHarness({
   code: "sh603083", watch: ["sh603083"], sound: false, chartMode: "min",
@@ -2462,7 +2462,7 @@ ok("未确认的卖出信号会降级为观察", html.includes("减仓观察（�
 ok("弹窗复核写回统一判定", html.includes("function setAlertGateDecision") &&
   html.includes("setAlertGateDecision(code, decision"));
 ok("卡片显示统一判定原因", html.includes("if (us.gateNote) h +="));
-ok("版本升到 v1.30", html.includes('APP_VERSION = "v1.31') && html.includes("v1.31 · 2026-12-01"));
+ok("版本升到 v1.30", html.includes('APP_VERSION = "v1.32') && html.includes("v1.32 · 2026-12-02"));
 
 console.log("\n[统一最终结论 v1.30]");
 ok("最终结论函数存在", html.includes("function finalVerdict(code)"));
@@ -2470,7 +2470,7 @@ ok("AI前5优先于规则", html.includes('source: "AI前5"') && (html.includes(
 ok("超短线卡使用最终结论", html.includes("最终结论（") && html.includes("us.finalNote"));
 ok("智能信号卡显示最终结论", html.includes("_fvSig") && html.includes("规则评分 "));
 ok("历史异动标注不代表当前", html.includes("历史记录，不代表当前结论"));
-ok("版本升到 v1.30", html.includes('APP_VERSION = "v1.31') && html.includes("v1.31 · 2026-12-01"));
+ok("版本升到 v1.30", html.includes('APP_VERSION = "v1.32') && html.includes("v1.32 · 2026-12-02"));
 
 console.log("\n[已实现盈亏与风险预算 v1.30]");
 const coreV = h1.win.RADAR_CORE;
@@ -2495,7 +2495,7 @@ ok("板块失败不缓存/部分数据短缓存", html.includes("var hasData = !
 ok("保留上一份有效板块数据", html.includes("if (incoming && (incoming.board || !lastSectorCtx)) lastSectorCtx = incoming"));
 ok("AI复核上下文含板块数据状态", html.includes('dataStatus: sm.board ? "ok"') && html.includes("note: sm.note"));
 ok("AI提示区分板块partial/missing", html.includes("dataStatus=missing") && html.includes("不能笼统写"));
-ok("版本升到 v1.30", html.includes('APP_VERSION = "v1.31') && html.includes("v1.31 · 2026-12-01"));
+ok("版本升到 v1.30", html.includes('APP_VERSION = "v1.32') && html.includes("v1.32 · 2026-12-02"));
 
 
 console.log("\n[后端聚合代理 v1.30]");
@@ -2521,7 +2521,7 @@ ok("手动 AI 后清除旧复核闸门", html.includes("function clearAlertGate"
 ok("AI复核后来源标签不再写 AI 未确认", html.includes("规则 + AI已复核"));
 ok("有复核记录即标记 aiReviewed", html.includes("if (_g) us.aiReviewed = true"));
 ok("单只 AI 结论进入最终结论", html.includes('source: "AI单只"'));
-ok("版本升到 v1.31", html.includes('APP_VERSION = "v1.31') && html.includes("v1.31 · 2026-12-01"));
+ok("版本升到 v1.31", html.includes('APP_VERSION = "v1.32') && html.includes("v1.32 · 2026-12-02"));
 
 console.log("\n[关键位跌破观察 v1.31]");
 ok("关键位状态存在", html.includes("var keyLevelState = {};"));
@@ -2532,7 +2532,7 @@ ok("tick 中执行关键位检查", html.includes("checkKeyLevelAlert();"));
 ok("略弱环境也允许关键位观察", html.includes("sectorRisk") && html.includes("boardChg"));
 ok("跌破均价也允许关键位观察", html.includes("belowVwap") && html.includes("处于日内低点"));
 ok("弹窗文案含板块/量比/日低/风控线", html.includes("板块数据未加载") && html.includes("量比 ") && html.includes("日内低点 ") && html.includes("风控线"));
-ok("版本升到 v1.31", html.includes('APP_VERSION = "v1.31') && html.includes("v1.31 · 2026-12-01"));
+ok("版本升到 v1.31", html.includes('APP_VERSION = "v1.32') && html.includes("v1.32 · 2026-12-02"));
 
 console.log("\n[最新 AI 优先于旧复核 v1.31]");
 ok("比较闸门与 AI 时间", html.includes("Number(gate.at || 0) >= newestAIAt"));
@@ -2540,7 +2540,7 @@ ok("取最新 AI 时间", html.includes("var newestAIAt = Math.max(aiAt, aiSingl
 ok("复核降级文案", html.includes("持有观察（复核降级）") && html.includes("观察（复核降级）"));
 ok("渲染前也检查 AI 时间", html.includes("Number(_g.at || 0) >= latestAIAt"));
 ok("latestAIAt 读取前5/单只时间", html.includes("function latestAIAt") && html.includes("aiTop5ItemFor(want)") && html.includes("st.aiCode === want"));
-ok("版本升到 v1.31", html.includes('APP_VERSION = "v1.31') && html.includes("v1.31 · 2026-12-01"));
+ok("版本升到 v1.31", html.includes('APP_VERSION = "v1.32') && html.includes("v1.32 · 2026-12-02"));
 
 console.log("\n[持仓盈亏双口径 v1.31]");
 ok("卖出记录 FIFO 与均价", html.includes("realizedAvg") && html.includes("avgCost: +avgCostBefore.toFixed(2)"));
@@ -2548,7 +2548,14 @@ ok("均价口径按卖出前成本", html.includes("(price - avgCostBefore) * sh
 ok("最近记录显示双口径", html.includes('" · FIFO "') && html.includes('" · 均价 "'));
 ok("说明 FIFO/均价区别", html.includes("卖出按先进先出匹配可卖旧仓"));
 ok("说明今日锁定不进入已实现", html.includes("今日新买锁定部分仍按浮动盈亏计"));
-ok("版本升到 v1.31", html.includes('APP_VERSION = "v1.31') && html.includes("v1.31 · 2026-12-01"));
+ok("版本升到 v1.31", html.includes('APP_VERSION = "v1.32') && html.includes("v1.32 · 2026-12-02"));
 
+console.log("\n[AI主动风险弹窗 v1.32]");
+ok("版本升到 v1.32", html.includes('APP_VERSION = "v1.32') && html.includes("v1.32 · 2026-12-02"));
+ok("AI风险需置信>=70", html.includes("if (conf < 70"));
+ok("AI风险需弱于VWAP或关键位", html.includes("var belowVwap") && html.includes("var belowKey"));
+ok("AI风险标记传给弹窗", html.includes("aiRisk: true") && html.includes("sig.aiRisk"));
+ok("AI风险绕过二次复核", html.includes("if (sig && sig.aiRisk)"));
+ok("AI主动风险文案", html.includes("AI主动风险（前5）"));
 console.log(`\n结果：通过 ${pass}，失败 ${fail}`);
 process.exit(fail ? 1 : 0);
