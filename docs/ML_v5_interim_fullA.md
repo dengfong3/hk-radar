@@ -50,3 +50,9 @@
 - `research/ml_v5/interim_fullA_report.md`
 - `research/build_em5_data.py`、`research/train_interim_fullA.py`
 - 源数据：东财 `Min5Data_{SH,SZ}_V43.dat`、`DayData_{SH,SZ}_V43.dat`
+
+## 6. 后续诊断（同一 interim 数据）
+
+已追加 [ML_v5_interim_regime.md](ML_v5_interim_regime.md)：三个窗口的 `idx5Ret` 阶段占比、单特征 AUC 方向稳定性、分阶段特征 AUC。
+关键发现：`idxPrevRet`、`gap`、`dayRet` 等特征在 wf1→holdout 方向翻转；`gap` 在 chop/up/down 的 AUC 为 0.7095/0.5387/0.4605；wf2 有 89.78% 样本处于 down 阶段。
+因此 interim 的不稳定不是单一调参问题，而是**特征-标签非平稳 + 市场阶段切换 + 58 天样本过短**；holdout 的 71.2% 不可外推。按 regime 分层/门控 + 更长 5 分钟数据，是 M2 的前置条件。
