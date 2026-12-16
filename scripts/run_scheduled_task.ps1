@@ -7,6 +7,7 @@
 $ErrorActionPreference = "Continue"
 $Base = "E:\12-1-good\hk-radar-pwa"
 $Research = Join-Path $Base "research"
+$Downloads = "D:\Users\11341\Downloads"
 $LogDir = Join-Path $Research "forward_data\logs"
 $Node = "C:\Program Files\nodejs\node.exe"
 $Python = "C:\Users\11341\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe"
@@ -36,7 +37,7 @@ switch ($Task) {
     Invoke-Logged $Node @("research\collect_intraday_v4.mjs")
   }
   "announcements" {
-    Invoke-Logged $Python @("research\sync_pwa_watchlist.py")
+    Invoke-Logged $Python @("research\sync_pwa_watchlist.py", "--downloads", $Downloads)
     Invoke-Logged $Python @("research\collect_announcements.py", "--days=3")
   }
   "l2" {

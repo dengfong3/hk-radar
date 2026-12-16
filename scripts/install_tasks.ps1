@@ -10,11 +10,15 @@ $ErrorActionPreference = "Stop"
 $Base = "E:\12-1-good\hk-radar-pwa"
 $Wrapper = Join-Path $Base "scripts\run_scheduled_task.ps1"
 $Pwsh = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+$Python = "C:\Users\11341\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe"
+$Pythonw = $Python -replace "python\.exe$", "pythonw.exe"
+$Downloads = "D:\Users\11341\Downloads"
 
 $tasks = @(
   @{ Name = "HKRadar-OpenEastmoney"; Task = "openEastmoney"; Time = "09:15"; Hours = 1;  Desc = "自动启动东方财富客户端" },
   @{ Name = "HKRadar-Intraday";      Task = "intraday";      Time = "09:20"; Hours = 7;  Desc = "盘中采集：竞价/盘口/资金流" },
   @{ Name = "HKRadar-OpenPWA";       Task = "openPWA";       Time = "09:25"; Hours = 1;  Desc = "自动打开 PWA 页面（观察记录）" },
+  @{ Name = "HKRadar-OpenPWA-Pool";  Task = "openPWA";       Time = "14:45"; Hours = 1;  Desc = "自动打开 PWA 页面（14:35–15:05 观察池生成；收盘后补生成）" },
   @{ Name = "HKRadar-Announcements"; Task = "announcements"; Time = "18:30"; Hours = 1;  Desc = "公告采集：观察名单最近3天公告（巨潮公开接口）" },
   @{ Name = "HKRadar-L2Daily";       Task = "l2";            Time = "15:05"; Hours = 1;  Desc = "L2 归档/解析/特征/日报" },
   @{ Name = "HKRadar-HistoryDaily";  Task = "history";       Time = "19:00"; Hours = 1;  Desc = "历史/收盘采集（19:00 后龙虎榜已发布；涨停/炸板/资金流）" }
@@ -31,6 +35,7 @@ function Remove-TaskByName($name) {
 if ($Uninstall) {
   foreach ($t in $tasks) { Remove-TaskByName $t.Name }
   Remove-TaskByName "HKRadar-Weekly"
+  Remove-TaskByName "HKRadar-WatchlistWatcher"
   Write-Host "全部 HKRadar 任务已删除。"
   exit 0
 }
@@ -53,5 +58,27 @@ $triggerW = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Friday -At "19:10"
 $settingsW = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2) -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName "HKRadar-Weekly" -Action $actionW -Trigger $triggerW -Settings $settingsW -Principal $principal -Description "每周五：补 7 天龙虎榜 + 备份 forward_data" -Force | Out-Null
 Write-Host "已创建 HKRadar-Weekly 每周五 19:10（7 天龙虎榜 + 备份）"
+
+# 常驻任务：登录时启动 PWA 自选导出监控，点“同步公告”后立即采集。
+# 用 pythonw 隐藏控制台；脚本自身写 research\forward_data\logs\watch_announcements.log。
+if (-not (Test-Path $Pythonw)) { throw "缺少 pythonw.exe: $Pythonw" }
+$watcherScript = Join-Path $Base "research\watch_announcement_exports.py"
+$actionWatch = New-ScheduledTaskAction -Execute $Pythonw `
+  -Argument ("`"{0}`" --downloads `"{1}`"" -f $watcherScript, $Downloads) -WorkingDirectory $Base
+$triggerWatch = New-ScheduledTaskTrigger -AtLogOn -User $principal.UserId
+$settingsWatch = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries `
+  -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew `
+  -ExecutionTimeLimit (New-TimeSpan -Days 3650) `
+  -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
+$oldWatch = Get-ScheduledTask -TaskName "HKRadar-WatchlistWatcher" -ErrorAction SilentlyContinue
+if ($oldWatch -and $oldWatch.State -eq "Running") {
+  Stop-ScheduledTask -TaskName "HKRadar-WatchlistWatcher" -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 1
+}
+Register-ScheduledTask -TaskName "HKRadar-WatchlistWatcher" -Action $actionWatch `
+  -Trigger $triggerWatch -Settings $settingsWatch -Principal $principal `
+  -Description "登录时启动：监控 PWA 自选导出，点同步公告后立即采集" -Force | Out-Null
+Start-ScheduledTask -TaskName "HKRadar-WatchlistWatcher"
+Write-Host "已创建并启动 HKRadar-WatchlistWatcher（点同步公告后立即采集）"
 
 Write-Host "`n完成。验证：Get-ScheduledTask -TaskName 'HKRadar-*' | Format-Table TaskName,State"
