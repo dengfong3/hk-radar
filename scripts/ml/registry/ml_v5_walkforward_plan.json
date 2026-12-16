@@ -1,6 +1,6 @@
 {
   "version": "m1-2026-12-16",
-  "status": "proposed-not-approved",
+  "status": "pilot-run-underpowered",
   "owner": "M1 data/validation; applies to M2 candidate models only",
   "objective": "Pre-register a walk-forward OOS protocol that can actually span >=3 market regimes; no model or threshold is changed here.",
   "why": "M0 fixed holdout 2026-10-15..2026-11-04 is 15 days and all 15 dates are weak (sz399006 20d return -26.61%..-16.63%). A gate that requires >=3 regimes can never pass on this window; this is a window-design defect, not evidence for/against ml2.",
@@ -18,13 +18,15 @@
   ],
   "proposed_walk_forward": {
     "start": "2026-07-06",
-    "end": "2026-11-04",
-    "fold_days": 10,
-    "folds": 4,
+    "walk_end": "2026-10-14",
+    "holdout_final_block": "2026-10-15..2026-11-04 (untouched by training)",
+    "fold_dates": ["2026-08-31..2026-09-11", "2026-09-14..2026-09-28", "2026-09-29..2026-10-14"],
+    "fold_days": [10, 10, 7],
+    "folds": 3,
     "train": "expanding, strictly before fold start; refit a new model per fold (never use the fixed ml2 across in-sample dates as OOS)",
     "purge_days": 1,
     "min_train_days": 40,
-    "note": "current bars5 supports only ~83 days; run only after M1 data expansion, otherwise report as underpowered"
+    "note": "current bars5 supports only ~83 days; this is an underpowered pilot on 397 stocks, NOT an M2 acceptance run. No model is exported or deployed."
   },
   "regime_rule_v2": {
     "index": "sz399006",
@@ -41,4 +43,7 @@
   },
   "gates": "unchanged from scripts/ml/scorecard_targets.json: winNet>=90%, Wilson lower>=85%, coverage>=5%, n>=100, >=3 regimes, MDD<=20% for the high-confidence tier; overall 55-65% + positive expectancy. No threshold tuning on any fold.",
   "deployment_rule": "no model replacement until a pre-registered OOS run passes all gates and a shadow period is completed; otherwise keep ml2 unchanged."
+  ,
+  "pilot_result": "research/ml_v5/m2_walkforward_pilot.json",
+  "pilot_conclusion": "Underpowered pilot only (397 stocks, 67 walk-forward dates): all-OOS AUC 0.5200; p>=0.55 n=65 coverage 0.41% win 26.15%; p>=0.60 n=0; 0 tiers pass. Do not deploy; wait for M1 data expansion and 51-feature parity."
 }
