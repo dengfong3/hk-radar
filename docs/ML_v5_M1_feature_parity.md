@@ -1,0 +1,75 @@
+# ML v5 · M1 数据与特征对齐（第一版，2026-12-16）
+
+> 目标：先消除训练/线上的静默错配，再谈模型。本文只记录可复现的对齐结果，
+> 不宣称胜率提升；M0 的 90% 门禁与 ml2 不变。
+
+## 1. 本轮修了什么
+
+### 1.1 `idxRet` 前后端口径对齐（P0 维护）
+
+- 训练（`research/build_samples.mjs:187`）：
+  `idxRet = (sz399006 的 cut 前最后一根 5 分钟 close / 当日第一根 5 分钟 open - 1) * 100`
+  **固定创业板指、开盘→cut**。
+- 旧前端（`index.html` `mlBuildFeatures`）：
+  `idxRet = indexData.pct`，取映射指数（`6/5/9/1 → sh000001`，其余 → `sz399001`）的
+  **昨收→cut**；指数不同、基准不同，当前 ml2 实际输入分布与训练不一致。
+- v1.39.2 修复：
+  - `fetchMarketCtx()` 用腾讯 `sz399006` 的 `open` 与 `price` 计算
+    `lastIdxRet = (price / open - 1) * 100`；
+  - `mlBuildFeatures()` 改为 `var idxRet = lastIdxRet;`；
+  - 切股时重置 `lastIdxRet = 0`，避免跨股票残留；
+  - 大盘板块判断仍使用原来的 `lastMarketCtx` 涨跌，不再混入 ML 特征。
+
+### 1.2 可复跑的对齐脚本
+
+`scripts/ml/parity_v5.py`（纯标准库，无新依赖；输出 `research/ml_v5/parity_result.json`）：
+
+- `idxRet`：逐样本对照训练文件里的 `f.idxRet`；
+- 12 个日线特征：按前端 `mlDailyFeats` 的公式重算并与 `samples_v2` 的 `d*` 对照；
+- `tod`：检查 `14:45:00 → 315` 的截断公式。
+
+## 2. 本轮验证结果
+
+```text
+samples = 129,441
+idxRet: checked 129,228, uncovered_before_bars5 213, max_abs_diff 0.0
+daily:  checked 399 samples (12 features each), max_abs_diff 0.0
+tod:    checked 129,441, max_abs_diff 0.0
+PWA tests: 1003 pass / 0 fail
+```
+
+说明：213 条是 `research/data/IDX_sz399006.json` 的 5 分钟序列开始前的样本
+（bars5 从 2026-07-06 起），不参与本次对齐，不能算通过。
+
+前端公式路径由 `test/pwa.mjs` 的 M1 用例做静态断言；`idxRet` 的真实数值由本脚本
+用同一份 5 分钟数据重算，误差 0。
+
+## 3. 暴露出的 regime 问题（M0 门禁为何不能在本窗口通过）
+
+当前 `scorecard_targets.json` 的 regime：
+
+```text
+index sz399006, lookback 20, >= +3% strong, <= -3% weak, else neutral
+```
+
+holdout 2026-10-15..11-04 的 20 日收益全在 **-26.61% ~ -16.63%**，15 天全部是
+`weak`。因此要求“跨 ≥3 个 regime”的 gate 在这个固定 holdout 上**永远不可能满足**；
+这不是 ml2 的胜率问题，而是**评估窗口只覆盖了单一弱市状态**。
+
+M1/M2 的处理原则：
+1. 不为了让 gate 变绿而把 weak 硬拆成三个标签；
+2. 预注册一个覆盖多种市场状态的 OOS 方案（更长的滚动窗口 + 每折 train-only 重训），
+   不能用固定 ml2 在训练期内的数据冒充 OOS；
+3. 新 regime 必须用 cut 时可得的市场信息（指数趋势/波动/宽度）定义，先写规则再跑；
+4. 在拿到真正的多 regime OOS 之前，90% 高置信档继续不成立、不部署新模型。
+
+## 4. M1 尚未完成的部分
+
+- 37 个 5 分钟/指标矩阵特征的逐特征 replay parity（本轮只覆盖 idxRet + 12 日线 + tod）；
+- 全 A + 至少 2 年日线、5 分钟数据扩展（当前 research/data：397 只，bars5 4000 根
+  ≈ 83 个交易日，daily 300 根；不是“2 年全 A”验收口径）；
+- 真实板块/资金/公告数据的时点对齐与缺失处理测试；
+- 预注册 walk-forward / 多 regime 评估窗口。
+
+**结论：M1 完成的是“先修静默错配 + 可复跑对齐基线”，M1 本身尚未验收完成，
+M2 的模型候选更不能提前启动。**
