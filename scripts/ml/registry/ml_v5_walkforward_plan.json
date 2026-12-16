@@ -1,6 +1,6 @@
 {
   "version": "m1-2026-12-16",
-  "status": "pilot-run-underpowered",
+  "status": "pilot-run-underpowered-parity-complete-data-pending",
   "owner": "M1 data/validation; applies to M2 candidate models only",
   "objective": "Pre-register a walk-forward OOS protocol that can actually span >=3 market regimes; no model or threshold is changed here.",
   "why": "M0 fixed holdout 2026-10-15..2026-11-04 is 15 days and all 15 dates are weak (sz399006 20d return -26.61%..-16.63%). A gate that requires >=3 regimes can never pass on this window; this is a window-design defect, not evidence for/against ml2.",
@@ -13,7 +13,7 @@
   },
   "prerequisites": [
     "full-A daily + 5-minute history >=2 years (current research/data: 397 stocks, bars5 starts 2026-07-06, daily 300 bars)",
-    "per-feature parity replay for all 51 features (M1 first cut covers idxRet + 12 daily + tod)",
+    "per-feature parity replay for all 51 features (DONE 2026-12-16: idxRet + 12 daily + tod in parity_v5.py; 37 intraday in parity_intraday_v5.mjs, 4,000 samples maxdiff 0; PWA v1.39.3)",
     "frozen feature/label version id written into every result"
   ],
   "proposed_walk_forward": {
@@ -45,5 +45,5 @@
   "deployment_rule": "no model replacement until a pre-registered OOS run passes all gates and a shadow period is completed; otherwise keep ml2 unchanged."
   ,
   "pilot_result": "research/ml_v5/m2_walkforward_pilot.json",
-  "pilot_conclusion": "Underpowered pilot only (397 stocks, 67 walk-forward dates): all-OOS AUC 0.5200; p>=0.55 n=65 coverage 0.41% win 26.15%; p>=0.60 n=0; 0 tiers pass. Do not deploy; wait for M1 data expansion and 51-feature parity."
+  "pilot_conclusion": "Underpowered pilot only (397 stocks, 67 walk-forward dates): all-OOS AUC 0.5200; p>=0.55 n=65 coverage 0.41% win 26.15%; p>=0.60 n=0; 0 tiers pass. Do not deploy; 51-feature parity is now complete (M1), still waiting for M1 data expansion (full A + 2y 5-min) before a formal M2 run."
 }

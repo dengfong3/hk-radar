@@ -28,6 +28,33 @@
 - 12 个日线特征：按前端 `mlDailyFeats` 的公式重算并与 `samples_v2` 的 `d*` 对照；
 - `tod`：检查 `14:45:00 → 315` 的截断公式。
 
+### 1.3 37 个 intraday 特征对齐（v1.39.3）
+
+用 `scripts/ml/parity_intraday_v5.mjs` 直接加载 PWA 的 `RADAR_CORE`，对
+`research/samples_v2.json` 的 5 分钟 bars 重放 4,000 个样本 × 37 个特征
+（base 8 + 7 指标 × 4 周期 + multi）。修复前发现并修复了 4 类静默错配：
+
+| 错配 | 训练口径 | 修复前前端 | 修复 |
+|---|---|---|---|
+| 趋势斜率 | `closes[n-6]` 收盘价；`<20` 根不给方向 | `bars[n-6].o` 开盘价；`>=5` 根即判方向 | `periodStats` 改收盘价；trend 仅 `n>=20` |
+| KDJ | 从第 `n` 根开始暖机（k=d=50） | 从第 0 根开始 | `kdjCalc` 从 `i=n` 开始；门槛 `n+1` |
+| OBV | `<8` 根恒为 0 | `>=3` 根就给方向 | `obvCalc` 门槛改 8 |
+| ML base | 5m bars 最后收盘/最高/最低/5m VWAP/首 bar 开盘 | 实时 quote 的 price/high/low/分钟 VWAP/开盘 | `mlBuildFeatures` 统一改用 5m bars |
+
+最终结果（`research/ml_v5/intraday_parity_result.json`）：
+
+```text
+checked = 4,000 samples × 37 keys = 148,000 comparisons
+max_abs_diff = 0
+mismatches = {}
+ok = true
+```
+
+说明：该脚本验证的是核心指标公式与训练侧冻结特征的一致性；`mlBuildFeatures`
+中 8 个 base 特征与训练同公式，`idxRet`/日线/tod 仍由 `parity_v5.py` 覆盖。
+前端公式路径由 `test/pwa.mjs` 的 M1 intraday 用例做静态 + 数值断言
+（`MACD 29/30`、`KDJ 9/10`、`OBV 7/8`、`trend 12/20`）。
+
 ## 2. 本轮验证结果
 
 ```text
@@ -35,7 +62,8 @@ samples = 129,441
 idxRet: checked 129,228, uncovered_before_bars5 213, max_abs_diff 0.0
 daily:  checked 399 samples (12 features each), max_abs_diff 0.0
 tod:    checked 129,441, max_abs_diff 0.0
-PWA tests: 1003 pass / 0 fail
+PWA tests: 1013 pass / 0 fail
+intraday: 4,000 samples × 37, max_abs_diff 0
 ```
 
 说明：213 条是 `research/data/IDX_sz399006.json` 的 5 分钟序列开始前的样本
@@ -74,7 +102,6 @@ proposed-not-approved；依赖 M1 数据扩展和 51 维 parity 完成后才可�
 
 ## 4. M1 尚未完成的部分
 
-- 37 个 5 分钟/指标矩阵特征的逐特征 replay parity（本轮只覆盖 idxRet + 12 日线 + tod）；
 - 全 A + 至少 2 年日线、5 分钟数据扩展（当前 research/data：397 只，bars5 4000 根
   ≈ 83 个交易日，daily 300 根；不是“2 年全 A”验收口径）；
 - 真实板块/资金/公告数据的时点对齐与缺失处理测试；
