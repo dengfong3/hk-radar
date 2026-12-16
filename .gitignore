@@ -3,3 +3,5 @@
 *.pkl.gz
 _probe/
 _patch/
+__pycache__/
+*.pyc

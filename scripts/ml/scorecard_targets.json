@@ -1,0 +1,58 @@
+{
+  "version": "m0-2026-12-16",
+  "status": "approved-by-user-2026-12-16",
+  "approved_scope": "高置信档 90%；整体 55%-65%；覆盖≥5%；OOS≥100笔；跨≥3 regime；Wilson 95% 下界≥85%；扣0.25%成本；T+1可执行",
+  "primary": {
+    "name": "high_confidence_tier",
+    "market": "A-share",
+    "t1_required": true,
+    "entry": "signal cut 14:45, entry at cut price (research proxy for 14:45-14:55 executable fill)",
+    "exit": "next trading day: +2% target / -1.5% stop / close; gap-aware; ambiguous bar -> stop (conservative)",
+    "cost_pct_round_trip": 0.25,
+    "win_definition": "net exit return > 0 after 0.25% round-trip cost",
+    "exclusions": [
+      "near-limit at cut (main 9.5%, ChiNext/STAR 19.5%, BSE 28.5%)",
+      "next-day one-word/high==low (cannot exit normally)",
+      "missing/suspended next-day bar"
+    ],
+    "precision_min": 0.90,
+    "wilson_lower_min": 85.0,
+    "coverage_min": 0.05,
+    "sample_min": 100,
+    "regimes_min": 3,
+    "max_drawdown_max_pct": 20.0
+  },
+  "secondary": {
+    "name": "overall",
+    "precision_min": 0.55,
+    "precision_max": 0.65,
+    "expectancy_min_pct": 0.0,
+    "coverage_min": 0.05,
+    "sample_min": 100
+  },
+  "holdout": {
+    "start": "2026-10-15",
+    "end": "2026-11-04",
+    "dates": 15,
+    "cut": "14:45:00",
+    "note": "same test15 holdout as P1 (research/ml_v4_result.json) so results are comparable; no threshold selection on holdout."
+  },
+  "regime_rule": {
+    "index": "sz399006",
+    "lookback": 20,
+    "strong": "20d return >= +3%",
+    "weak": "20d return <= -3%",
+    "neutral": "otherwise",
+    "note": "research proxy; M1 should replace with broader market/sector regime definition"
+  },
+  "thresholds": [0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95],
+  "gate": {
+    "rule": "pass iff n>=sample_min AND coverage>=coverage_min AND winNet>=precision_min AND wilson_lower>=wilson_lower_min AND distinct_regimes>=regimes_min",
+    "note": "M0 only reports; no model replacement. 90% tier is a claim; must pass all gates on OOS data."
+  },
+  "change_control": {
+    "no_threshold_tuning_on_test": true,
+    "no_model_deploy_without_gate": true,
+    "refresh_cadence": "weekly scorecard; model candidate only after M1 data expansion"
+  }
+}
