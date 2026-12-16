@@ -109,3 +109,11 @@ proposed-not-approved；依赖 M1 数据扩展和 51 维 parity 完成后才可�
 
 **结论：M1 完成的是“先修静默错配 + 可复跑对齐基线”，M1 本身尚未验收完成，
 M2 的模型候选更不能提前启动。**
+
+## 5. 线上验证
+
+- 版本：`v1.39.3 · 2026-12-16`
+- 提交：`7c13664`（`v1.39.3: M1 intraday 37-feature parity + replay`）
+- 线上：`1,524,533` bytes，SHA256 `3573cc757da77f8719ffbbd26f18b9344a26d37434d320d4aa41c8bafabf348d`
+  （与本地 `index.html` 字节一致）
+- PWA 测试：`1013 pass / 0 fail`
