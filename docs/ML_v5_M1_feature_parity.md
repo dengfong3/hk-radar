@@ -53,8 +53,13 @@ index sz399006, lookback 20, >= +3% strong, <= -3% weak, else neutral
 ```
 
 holdout 2026-10-15..11-04 的 20 日收益全在 **-26.61% ~ -16.63%**，15 天全部是
-`weak`。因此要求“跨 ≥3 个 regime”的 gate 在这个固定 holdout 上**永远不可能满足**；
+`weak`；即使把规则改成“20 日趋势 + 5 日方向”的 v2，15 天仍全部是 `weak`
+（`scripts/ml/regime_diag_v5.py`，输出 `research/ml_v5/regime_diag.json`）。
+因此要求“跨 ≥3 个 regime”的 gate 在这个固定 holdout 上**永远不可能满足**；
 这不是 ml2 的胜率问题，而是**评估窗口只覆盖了单一弱市状态**。
+
+全样本 95 个交易日按 v2 规则的分布：strong 15、neutral 20、weak 47、rebound 13；
+说明跨 regime 的 OOS 需要走更长的 walk-forward，而不是这个 15 日窗口。
 
 M1/M2 的处理原则：
 1. 不为了让 gate 变绿而把 weak 硬拆成三个标签；
@@ -62,6 +67,10 @@ M1/M2 的处理原则：
    不能用固定 ml2 在训练期内的数据冒充 OOS；
 3. 新 regime 必须用 cut 时可得的市场信息（指数趋势/波动/宽度）定义，先写规则再跑；
 4. 在拿到真正的多 regime OOS 之前，90% 高置信档继续不成立、不部署新模型。
+
+预注册草案见 `scripts/ml/registry/ml_v5_walkforward_plan.json`（状态：
+proposed-not-approved；依赖 M1 数据扩展和 51 维 parity 完成后才可执行；
+每折必须 train-only 重训，不能拿固定 ml2 在训练期内冒充 OOS）。
 
 ## 4. M1 尚未完成的部分
 

@@ -1,0 +1,44 @@
+{
+  "version": "m1-2026-12-16",
+  "status": "proposed-not-approved",
+  "owner": "M1 data/validation; applies to M2 candidate models only",
+  "objective": "Pre-register a walk-forward OOS protocol that can actually span >=3 market regimes; no model or threshold is changed here.",
+  "why": "M0 fixed holdout 2026-10-15..2026-11-04 is 15 days and all 15 dates are weak (sz399006 20d return -26.61%..-16.63%). A gate that requires >=3 regimes can never pass on this window; this is a window-design defect, not evidence for/against ml2.",
+  "m0_holdout": {
+    "start": "2026-10-15",
+    "end": "2026-11-04",
+    "keep_for_comparability": true,
+    "can_satisfy_regime_gate": false,
+    "reason": "all 15 dates weak under both old and v2 trend rules"
+  },
+  "prerequisites": [
+    "full-A daily + 5-minute history >=2 years (current research/data: 397 stocks, bars5 starts 2026-07-06, daily 300 bars)",
+    "per-feature parity replay for all 51 features (M1 first cut covers idxRet + 12 daily + tod)",
+    "frozen feature/label version id written into every result"
+  ],
+  "proposed_walk_forward": {
+    "start": "2026-07-06",
+    "end": "2026-11-04",
+    "fold_days": 10,
+    "folds": 4,
+    "train": "expanding, strictly before fold start; refit a new model per fold (never use the fixed ml2 across in-sample dates as OOS)",
+    "purge_days": 1,
+    "min_train_days": 40,
+    "note": "current bars5 supports only ~83 days; run only after M1 data expansion, otherwise report as underpowered"
+  },
+  "regime_rule_v2": {
+    "index": "sz399006",
+    "r20": "close / close[-20] - 1, percent",
+    "r5": "close / close[-5] - 1, percent",
+    "states": {
+      "strong": "r20 >= +3",
+      "weak": "r20 <= -3 and r5 < 0",
+      "rebound": "r20 <= -3 and r5 >= 0",
+      "neutral": "-3 < r20 < +3"
+    },
+    "rationale": "20d trend separates bull/bear/range; 5d direction separates falling market from bear-market rebound. Rule is fixed ex ante and does not use next-day returns.",
+    "diagnostic": "all 95 sample dates: strong 15, neutral 20, weak 47, rebound 13; M0 holdout remains weak 15/15."
+  },
+  "gates": "unchanged from scripts/ml/scorecard_targets.json: winNet>=90%, Wilson lower>=85%, coverage>=5%, n>=100, >=3 regimes, MDD<=20% for the high-confidence tier; overall 55-65% + positive expectancy. No threshold tuning on any fold.",
+  "deployment_rule": "no model replacement until a pre-registered OOS run passes all gates and a shadow period is completed; otherwise keep ml2 unchanged."
+}
