@@ -12,6 +12,7 @@ FF_DIR = os.path.join(BASE, "research", "ext_data", "fundflow")
 OUT_DIR = os.path.join(BASE, "research", "focus", "weekly")
 TICK_ROOT = os.path.join(BASE, "research", "forward_data", "ticks_auto")
 L2F_ROOT = os.path.join(BASE, "research", "forward_data", "l2_features")
+LEDGER = os.path.join(BASE, "research", "forward_data", "alert_ledger", "ledger.json")
 
 
 def load_json(path):
@@ -188,6 +189,42 @@ def main():
     lines.append("- **规则/阈值不因周报直接改动**；候选规则必须经过 D2/D3 回放 + W1 同类/全 A 验证 + W2 shadow，不达 gate 不上线。")
     lines.append("- 数据核对：L2 本地归档、东财客户端 L2 页面是否保持；3 秒分笔是否覆盖完整交易日。")
     lines.append("- 本周已有证据：D2 规则回放、D3 首轮资金流条件化、W1 全 A 5m/日线均未产出 60%–70% 可部署候选；报告见 `research/focus/300308/rule_replay.md`、`docs/CPO_W1_fullA_5m_report.md`、`docs/CPO_D3_flow_daily_condition.md`。")
+    lines.append("")
+    lines.append("## 6. 弹窗结果台账（本周）")
+    lines.append("")
+    try:
+        led = json.load(io.open(LEDGER, encoding="utf-8-sig")) if os.path.exists(LEDGER) else None
+    except Exception:
+        led = None
+    if led and isinstance(led.get("entries"), list):
+        day_set = set(available)
+        wk = [e for e in led["entries"] if str(e.get("date", "")).replace("-", "") in day_set]
+        by_src, cov = {}, {"ret5": 0, "ret15": 0, "ret30": 0, "retClose": 0, "retNextClose": 0}
+        for e in wk:
+            k = e.get("source", "规则")
+            by_src[k] = by_src.get(k, 0) + 1
+            o = e.get("out") or {}
+            for kk in cov:
+                if o.get(kk) is not None:
+                    cov[kk] += 1
+        lines.append("- 本周台账 **%d** 条；来源：%s；回填覆盖：5m %d、15m %d、30m %d、收盘 %d、次日收 %d。" % (
+            len(wk), "、".join("%s %d" % (k, v) for k, v in sorted(by_src.items())) or "无",
+            cov["ret5"], cov["ret15"], cov["ret30"], cov["retClose"], cov["retNextClose"]))
+        if wk:
+            lines.append("")
+            lines.append("| 时间 | 股票 | 来源/标签 | 弹窗价 | 5m | 15m | 30m | 收盘 |")
+            lines.append("|---|---|---|---:|---:|---:|---:|---:|")
+            f2 = lambda v: "--" if v is None else ("%+.2f%%" % float(v))
+            for e in wk[-15:]:
+                o = e.get("out") or {}
+                lines.append("| %s %s | %s %s | %s/%s | %.2f | %s | %s | %s | %s |" % (
+                    e.get("date", ""), str(e.get("hhmm", ""))[:5], e.get("code", ""), e.get("name", ""),
+                    e.get("source", ""), e.get("label", ""), float(e.get("price") or 0),
+                    f2(o.get("ret5")), f2(o.get("ret15")), f2(o.get("ret30")), f2(o.get("retClose"))))
+            lines.append("")
+            lines.append("- 原始涨跌幅未扣成本、未人工核对；卖点看跌/买点看涨；样本少时只作观察，不据此改阈值。")
+    else:
+        lines.append("- 尚未同步弹窗台账（PWA 导出后 15:10/11:35 自动同步）；本周不补造。")
     lines.append("")
 
     out = os.path.join(OUT_DIR, "week_%s.md" % today)
