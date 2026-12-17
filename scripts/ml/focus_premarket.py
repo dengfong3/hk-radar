@@ -13,6 +13,7 @@ import sys
 
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FD = os.path.join(BASE, "research", "forward_data")
+TICKS = os.path.join(FD, "ticks_auto")
 OUT = os.path.join(BASE, "research", "focus", "300308")
 FOCUS = "sz300308"
 PEERS = [("sz300620", "光库科技"), ("sz300502", "新易盛"), ("sz300394", "天孚通信"),
@@ -44,6 +45,18 @@ def prev_day(day):
     return cand[-1] if cand else None
 
 
+def tick_rows(day):
+    """3 秒分笔汇总兜底：PWA watchlist 未包含同行时（如 600183）仍可给出昨收/高/低。"""
+    p = os.path.join(TICKS, day, "summary_latest.json")
+    if not os.path.exists(p):
+        return {}
+    try:
+        obj = json.load(io.open(p, encoding="utf-8"))
+        return {str(r.get("code", "")): r for r in obj.get("rows", []) if r.get("code")}
+    except Exception:
+        return {}
+
+
 def vwap_of(s):
     v = s.get("vol") or 0
     a = s.get("amountWan") or 0
@@ -65,6 +78,7 @@ def main():
         print("premarket: previous snapshot missing", prev, file=sys.stderr)
         return 2
     by = {s.get("code"): s for s in snap.get("stocks", [])}
+    tick_by = tick_rows(prev)
     f = by.get(FOCUS)
     if not f:
         print("premarket: 300308 missing in", prev, file=sys.stderr)
@@ -120,6 +134,11 @@ def main():
     for code, name in PEERS:
         s = by.get(code)
         if not s:
+            t = tick_by.get(code[-6:])
+            if t:
+                s = {"price": t.get("price"), "chgPct": t.get("chgPct"),
+                     "high": t.get("high"), "low": t.get("low")}
+        if not s:
             L.append("| %s | %s | 缺 | 缺 | 缺 |" % (code, name))
             continue
         L.append("| %s | %s | %s | %s%% | %s / %s |" % (
@@ -128,6 +147,7 @@ def main():
     L.append("## 5. 数据缺口与待确认")
     L.append("")
     L.append("- 本文件只使用 `research/forward_data/%s.jsonl`；若前一交易日 PWA 未开盘采集，数据缺失。" % prev)
+    L.append("- 同行若 PWA 未采到，用 `research/forward_data/ticks_auto/%s/summary_latest.json` 兜底；两者都缺才标“缺”。" % prev)
     L.append("- **未自动抓取隔夜美股/宏观/公告**；08:30 后请结合消息面与 09:25 竞价确认，不把本文当完整信息。")
     L.append("- 没有 L2/3 秒分笔的次日盘前预测；盘前只给关键位与情景，不承诺胜率。")
     L.append("")
