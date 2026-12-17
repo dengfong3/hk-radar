@@ -46,7 +46,7 @@ def main() -> int:
         rows.append((name, ok, detail))
 
     row("300308 收盘终稿", bool(txt) and "非收盘终稿" not in txt,
-        f"{review.name}；非收盘终稿={'有' if '非收盘终稿' in txt else '无'}；L2 14:45={'有' if '14:45' in txt else '无'}")
+        f"{review.name}；非收盘终稿={'有' if '非收盘终稿' in txt else '无'}")
 
     tick_root = RESEARCH / "forward_data" / "ticks_auto" / day
     last_summary = None

@@ -308,9 +308,11 @@ def main():
             lines.append("- 分笔未到 15:00，非收盘终稿。")
     else:
         complete = False
-    if os.path.exists(L2_FILE):
-        st = os.stat(L2_FILE)
-        lines.append("- 300308 本地 L2：`%s`，%.1f MB，最后写入 %s。" % (L2_FILE, st.st_size / 1024 / 1024, datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M")))
+    l2_arch = os.path.join(BASE, "research", "forward_data", "l2_raw", today, "DealL2File", "0_300308.dat")
+    l2_use = l2_arch if os.path.exists(l2_arch) else (L2_FILE if os.path.exists(L2_FILE) else "")
+    if l2_use:
+        st = os.stat(l2_use)
+        lines.append("- 300308 本地 L2：`%s`，%.1f MB，最后写入 %s。" % (l2_use, st.st_size / 1024 / 1024, datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M")))
     else:
         lines.append("- 300308 本地 L2：未发现 `DealL2File\\0_300308.dat`（只在东财客户端打开过 L2 页面时才有）。")
     lines.append("- 日度资金流为最近收盘日；当日盘中资金以 3 秒分笔大单口径为准。")

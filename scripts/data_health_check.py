@@ -183,13 +183,17 @@ def check_l2(now: datetime, trading: bool) -> None:
                 if not ln:
                     continue
                 try:
-                    cutoffs.append(str(json.loads(ln).get("cutoff", "")))
+                    obj = json.loads(ln)
+                    # 只看基准股 300308；其他股票有 14:45 不能证明 300308 有 14:45。
+                    if str(obj.get("code", "")).endswith("300308"):
+                        cutoffs.append(str(obj.get("cutoff", "")))
                 except Exception:
                     continue
     except Exception:
         pass
     last_cut = max(cutoffs) if cutoffs else "无"
-    final_due = (now.strftime("%Y%m%d") != day) or (now.hour, now.minute) >= (15, 20)
+    # 15:05 已归档、15:10 已出复盘；此后仍缺 14:45 就不是“等待中”，而是缺口。
+    final_due = (now.strftime("%Y%m%d") != day) or (now.hour, now.minute) >= (15, 10)
     if not has_focus:
         status = "warn"
         suffix = "300308 DealL2 缺失（需盘中打开其 L2 页或自动采集）"
@@ -198,7 +202,10 @@ def check_l2(now: datetime, trading: bool) -> None:
         suffix = f"300308 L2 特征最新时点 {last_cut}"
     else:
         status = "warn" if final_due else "info"
-        suffix = f"300308 L2 仅盘中部分（特征最新 {last_cut}，缺 14:45）；15:05 重新归档后应转 OK"
+        if final_due:
+            suffix = f"300308 L2 仅盘中部分（特征最新 {last_cut}，缺 14:45）；检查 L2 页面是否持续到收盘"
+        else:
+            suffix = f"300308 L2 特征最新时点 {last_cut}；15:05 归档后复算"
     detail = f"最新归档 {day}（距今 {gap} 天）：DealL2 {len(deals)} 只、TickData {len(ticks)} 只；{suffix}"
     add("l2", "本地 L2 归档", status, detail)
 
