@@ -30,10 +30,19 @@ def fmt_money(v):
     return "%+.0f" % x
 
 
+def fmt_p(v):
+    try:
+        return "%.2f" % float(v)
+    except Exception:
+        return "--"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", default=None, help="YYYYMMDD；默认今天")
     ap.add_argument("--partial-ok", action="store_true", help="盘中试跑（非终稿）")
+    ap.add_argument("--ledger", default=os.path.join(BASE, "research", "forward_data", "alert_ledger", "ledger.json"),
+                    help="PWA 弹窗台账导出文件（sync_alert_ledger.py 同步）")
     ap.add_argument("--midday", action="store_true", help="11:35 午间快照；输出 mid_YYYYMMDD.md")
     args = ap.parse_args()
     today = args.date or date.today().strftime("%Y%m%d")
@@ -224,7 +233,43 @@ def main():
     else:
         lines.append("- 3 秒分笔或 L2 特征缺失，无法做交叉证据；不补造结论。")
     lines.append("")
-    lines.append("## 6. 数据完整性")
+    lines.append("## 6. 弹窗结果台账")
+    lines.append("")
+    dash = today[:4] + "-" + today[4:6] + "-" + today[6:]
+    try:
+        ledger = json.load(io.open(args.ledger, encoding="utf-8-sig")) if os.path.exists(args.ledger) else None
+    except Exception:
+        ledger = None
+    if ledger and isinstance(ledger.get("entries"), list):
+        led = ledger["entries"]
+        tod = [e for e in led if str(e.get("date", "")) == dash]
+        lines.append("- 台账：`%s`；导出时间 %s；共 **%d** 条，今日 **%d** 条。" % (
+            args.ledger, ledger.get("exportedAt", "-"), len(led), len(tod)))
+        if tod:
+            lines.append("")
+            lines.append("| 时间 | 股票 | 来源/标签 | 弹窗价 | 复核 | 5m | 15m | 30m | 收盘 | 次日开/收 |")
+            lines.append("|---|---|---|---:|---|---:|---:|---:|---:|---|")
+            f2 = lambda v: "--" if v is None else ("%+.2f%%" % float(v))
+            for e in tod[-20:]:
+                o = e.get("out") or {}
+                rv = e.get("review") or {}
+                rvs = rv.get("decision") or ""
+                if rv.get("confidence"):
+                    rvs += "(%s%%)" % rv.get("confidence")
+                lines.append("| %s | %s %s | %s/%s | %s | %s | %s | %s | %s | %s | %s |" % (
+                    str(e.get("hhmm", ""))[:5], e.get("code", ""), e.get("name", ""),
+                    e.get("source", ""), e.get("label", ""), fmt_p(e.get("price")),
+                    rvs or "-", f2(o.get("ret5")), f2(o.get("ret15")), f2(o.get("ret30")),
+                    f2(o.get("retClose")),
+                    (f2(o.get("retNextOpen")) + " / " + f2(o.get("retNextClose"))) if (o.get("retNextOpen") is not None or o.get("retNextClose") is not None) else "--"))
+            lines.append("")
+            lines.append("- 表中为相对弹窗价的原始涨跌幅；卖点下跌为有利、买点上涨为有利，未扣交易成本、未做人工核对。台账只用于复盘，不改弹窗规则。")
+        else:
+            lines.append("- 今日暂无弹窗记录（实际弹出一次后 PWA 自动记录；导出后本报告才可见）。")
+    else:
+        lines.append("- 未同步弹窗台账：先在 PWA「弹窗结果台账」点「导出弹窗台账」，再运行 `scripts/ml/sync_alert_ledger.py`（15:10 任务会自动同步 Downloads 中最新的导出文件）；本报告不补造台账。")
+    lines.append("")
+    lines.append("## 7. 数据完整性")
     lines.append("")
     complete = True
     if rows:
@@ -241,9 +286,9 @@ def main():
     else:
         lines.append("- 300308 本地 L2：未发现 `DealL2File\\0_300308.dat`（只在东财客户端打开过 L2 页面时才有）。")
     lines.append("- 日度资金流为最近收盘日；当日盘中资金以 3 秒分笔大单口径为准。")
-    lines.append("- 数据缺口/异常需在 15:10 后复核；本报告不包含弹窗台账（PWA 本地存储）。")
+    lines.append("- 数据缺口/异常需在 15:10 后复核；弹窗台账见第 6 节（未同步则注明未同步，不补造）。")
     lines.append("")
-    lines.append("## 7. 明日观察位")
+    lines.append("## 8. 明日观察位")
     lines.append("")
     if r3:
         lines.append("- 参考位：今日高 %.2f / 低 %.2f / VWAP %.2f / 昨收 %.2f。" % (

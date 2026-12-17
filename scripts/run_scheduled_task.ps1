@@ -44,9 +44,11 @@ switch ($Task) {
     Invoke-Logged $Python @("scripts\data_health_check.py")
   }
   "focusreview" {
+    Invoke-Logged $Python @("scripts\ml\sync_alert_ledger.py")
     Invoke-Logged $Python @("scripts\ml\focus_review.py")
   }
   "focusmidday" {
+    Invoke-Logged $Python @("scripts\ml\sync_alert_ledger.py")
     Invoke-Logged $Python @("scripts\ml\focus_review.py", "--midday")
   }
   "focusweekly" {
