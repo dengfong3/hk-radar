@@ -113,6 +113,9 @@ def check_ticks(now: datetime, trading: bool) -> None:
         add("ticks", "3 秒分笔自动采集", "fail", detail + f"；缺少重点股：{missing}", sorted(codes))
     elif trading and 9 * 60 + 30 <= now.hour * 60 + now.minute <= 15 * 60 and (age is None or age > 180):
         add("ticks", "3 秒分笔自动采集", "fail", detail + "；盘中超过 180 秒未更新", sorted(codes))
+    elif trading and now.hour * 60 + now.minute >= 15 * 60 + 7 and updated is not None \
+            and updated.strftime("%H%M") >= "1500" and age is not None and age < 7200:
+        add("ticks", "3 秒分笔自动采集", "ok", detail + "；已收盘（最后更新≥15:00）", sorted(codes))
     elif trading and age is not None and age > 600:
         add("ticks", "3 秒分笔自动采集", "warn", detail + "；超过 10 分钟未更新", sorted(codes))
     else:
