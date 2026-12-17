@@ -161,8 +161,32 @@ def check_l2(now: datetime, trading: bool) -> None:
     has_focus = any(p.name == "0_300308.dat" for p in deals)
     latest_dt = parse_dt(day)
     gap = (now - latest_dt).days if latest_dt else None
-    status = "ok" if has_focus else "warn"
-    detail = f"最新归档 {day}（距今 {gap} 天）：DealL2 {len(deals)} 只、TickData {len(ticks)} 只；300308 DealL2={'有' if has_focus else '缺失（需盘中打开其 L2 页或自动采集）'}"
+    l2f = RESEARCH / "forward_data" / "l2_features" / f"l2_features_{day}.jsonl"
+    cutoffs = []
+    try:
+        if l2f.exists():
+            for ln in l2f.read_text(encoding="utf-8", errors="ignore").splitlines():
+                ln = ln.strip()
+                if not ln:
+                    continue
+                try:
+                    cutoffs.append(str(json.loads(ln).get("cutoff", "")))
+                except Exception:
+                    continue
+    except Exception:
+        pass
+    last_cut = max(cutoffs) if cutoffs else "无"
+    final_due = (now.strftime("%Y%m%d") != day) or (now.hour, now.minute) >= (15, 20)
+    if not has_focus:
+        status = "warn"
+        suffix = "300308 DealL2 缺失（需盘中打开其 L2 页或自动采集）"
+    elif last_cut >= "14:45":
+        status = "ok"
+        suffix = f"300308 L2 特征最新时点 {last_cut}"
+    else:
+        status = "warn" if final_due else "info"
+        suffix = f"300308 L2 仅盘中部分（特征最新 {last_cut}，缺 14:45）；15:05 重新归档后应转 OK"
+    detail = f"最新归档 {day}（距今 {gap} 天）：DealL2 {len(deals)} 只、TickData {len(ticks)} 只；{suffix}"
     add("l2", "本地 L2 归档", status, detail)
 
 
