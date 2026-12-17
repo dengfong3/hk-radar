@@ -264,6 +264,34 @@ def main():
                     (f2(o.get("retNextOpen")) + " / " + f2(o.get("retNextClose"))) if (o.get("retNextOpen") is not None or o.get("retNextClose") is not None) else "--"))
             lines.append("")
             lines.append("- 表中为相对弹窗价的原始涨跌幅；卖点下跌为有利、买点上涨为有利，未扣交易成本、未做人工核对。台账只用于复盘，不改弹窗规则。")
+            def led_dir(e):
+                t = str(e.get("text", "")) + " " + str(e.get("label", "")) + " " + str(e.get("meta", {}).get("aiAction", ""))
+                if any(k in t for k in ("卖出", "减仓", "清仓", "止损")):
+                    return "sell"
+                if any(k in t for k in ("买入", "建仓", "买点")):
+                    return "buy"
+                return ""
+            stat_rows = []
+            for e in tod:
+                d = led_dir(e)
+                if not d:
+                    continue
+                o = e.get("out") or {}
+                stat_rows.append((d, o))
+            if stat_rows:
+                parts = []
+                for k, name in (("ret5", "5m"), ("ret15", "15m"), ("ret30", "30m"), ("retClose", "收盘")):
+                    vals = [(d, o.get(k)) for d, o in stat_rows if o.get(k) is not None]
+                    if not vals:
+                        continue
+                    ok = sum(1 for d, v in vals if (v < 0 if d == "sell" else v > 0))
+                    parts.append("%s %d/%d" % (name, ok, len(vals)))
+                sells = sum(1 for d, _ in stat_rows if d == "sell")
+                buys = len(stat_rows) - sells
+                lines.append("- 方向已知记录 %d 条（卖 %d / 买 %d）；有利率：%s。样本很少时只看方向，不据此改阈值。"
+                             % (len(stat_rows), sells, buys, "、".join(parts) or "暂无可回填结果"))
+            else:
+                lines.append("- 今日记录未识别出明确买卖方向（或为观察类），不做有利率统计。")
         else:
             lines.append("- 今日暂无弹窗记录（实际弹出一次后 PWA 自动记录；导出后本报告才可见）。")
     else:

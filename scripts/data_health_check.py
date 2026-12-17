@@ -301,7 +301,7 @@ def main() -> int:
     lines = [
         f"# 数据体检 {now.strftime('%Y-%m-%d %H:%M')}",
         "",
-        f"**结果：{counts['ok']} OK / {counts['warn']} WARN / {counts['fail']} FAIL**",
+        f"**结果：{counts['ok']} OK / {counts['warn']} WARN / {counts['fail']} FAIL / {counts['info']} INFO**",
         "",
         "| 检查 | 状态 | 详情 |",
         "|---|---|---|",
