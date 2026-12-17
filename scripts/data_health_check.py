@@ -132,8 +132,20 @@ def check_focus(now: datetime, trading: bool) -> None:
         add("focus", "300308 专项报告", "warn" if live else "info",
             f"今日 review_{day}.md 未生成；午间={'有' if midday.exists() else '无'}；目录最新={latest}")
     else:
-        add("focus", "300308 专项报告", "ok",
-            f"{report.name} 已生成；午间={'有' if midday.exists() else '未生成'}；旧基线={'有' if legacy.exists() else '无'}", latest)
+        txt = ""
+        try:
+            txt = report.read_text(encoding="utf-8", errors="ignore")
+        except Exception:
+            pass
+        trial = "非收盘终稿" in txt
+        is_today = day == now.strftime("%Y%m%d")
+        if trial:
+            live = is_today and (now.hour, now.minute) >= (15, 20)
+            add("focus", "300308 专项报告", "warn" if live else "info",
+                f"{report.name} 仍是盘中试跑稿（非收盘终稿）；需等 15:10 终稿覆盖；午间={'有' if midday.exists() else '未生成'}", latest)
+        else:
+            add("focus", "300308 专项报告", "ok",
+                f"{report.name} 已生成；午间={'有' if midday.exists() else '未生成'}；旧基线={'有' if legacy.exists() else '无'}", latest)
 
 
 def check_l2(now: datetime, trading: bool) -> None:
