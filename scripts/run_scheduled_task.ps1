@@ -1,6 +1,6 @@
-param(
+﻿param(
   [Parameter(Mandatory = $true)]
-  [ValidateSet('intraday','ticks','l2','history','weekly','openEastmoney','openPWA','announcements','datahealth','focusreview','focusmidday','focusweekly')]
+  [ValidateSet('intraday','ticks','l2','history','weekly','openEastmoney','openPWA','announcements','datahealth','focusreview','focusmidday','focusweekly','focuspremarket','focusauction')]
   [string]$Task
 )
 
@@ -46,6 +46,12 @@ switch ($Task) {
   "focusreview" {
     Invoke-Logged $Python @("scripts\ml\sync_alert_ledger.py")
     Invoke-Logged $Python @("scripts\ml\focus_review.py")
+  }
+  "focuspremarket" {
+    Invoke-Logged $Python @("scripts\ml\focus_premarket.py")
+  }
+  "focusauction" {
+    Invoke-Logged $Python @("scripts\ml\focus_auction.py")
   }
   "focusmidday" {
     Invoke-Logged $Python @("scripts\ml\sync_alert_ledger.py")

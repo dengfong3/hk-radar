@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""08:30 CPO/300308 盘前决策文件（只用上一交易日已落盘数据，不抓网络、不预测）。
+产出: research/focus/300308/YYYYMMDD_premarket.md
+数据源: research/forward_data/<prev>.jsonl 的最后一条 close/quote；缺失时明确写数据缺口并退出 2。
+"""
+import argparse
+import datetime as dt
+import io
+import json
+import os
+import sys
+
+BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+FD = os.path.join(BASE, "research", "forward_data")
+OUT = os.path.join(BASE, "research", "focus", "300308")
+FOCUS = "sz300308"
+PEERS = [("sz300620", "光库科技"), ("sz300502", "新易盛"), ("sz300394", "天孚通信"),
+         ("sh600183", "生益科技"), ("sz000988", "华工科技")]
+
+
+def last_snapshot(day):
+    p = os.path.join(FD, "%s.jsonl" % day)
+    if not os.path.exists(p):
+        return None
+    snap = None
+    with io.open(p, encoding="utf-8", errors="ignore") as f:
+        for ln in f:
+            ln = ln.strip()
+            if not ln:
+                continue
+            try:
+                o = json.loads(ln)
+            except Exception:
+                continue
+            if o.get("type") in ("close", "quote") and o.get("stocks"):
+                snap = o
+    return snap
+
+
+def prev_day(day):
+    files = sorted(x[:-6] for x in os.listdir(FD) if len(x) == 14 and x.endswith(".jsonl"))
+    cand = [x for x in files if x < day]
+    return cand[-1] if cand else None
+
+
+def vwap_of(s):
+    v = s.get("vol") or 0
+    a = s.get("amountWan") or 0
+    return (a * 100.0 / v) if v > 0 else None
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--date", default=dt.date.today().strftime("%Y%m%d"))
+    ap.add_argument("--prev", default=None)
+    args = ap.parse_args()
+    day = args.date
+    prev = args.prev or prev_day(day)
+    if not prev:
+        print("premarket: no previous forward_data file", file=sys.stderr)
+        return 2
+    snap = last_snapshot(prev)
+    if not snap:
+        print("premarket: previous snapshot missing", prev, file=sys.stderr)
+        return 2
+    by = {s.get("code"): s for s in snap.get("stocks", [])}
+    f = by.get(FOCUS)
+    if not f:
+        print("premarket: 300308 missing in", prev, file=sys.stderr)
+        return 2
+    px = f.get("price")
+    hi, lo, pc = f.get("high"), f.get("low"), f.get("prev")
+    vw = vwap_of(f)
+    daypos = ((px - lo) / (hi - lo) * 100.0) if (px is not None and hi is not None and lo is not None and hi > lo) else None
+    gen = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    L = []
+    L.append("# 300308 中际旭创 · 盘前决策（%s）" % day)
+    L.append("")
+    L.append("> 生成：%s；数据截至上一交易日 %s 收盘；只用本地落盘数据，不抓新闻、不预测。" % (gen, prev))
+    L.append("> 说明：本文件是盘前情景与关键位，不是买卖指令；不构成投资建议。")
+    L.append("")
+    L.append("## 1. 上一交易日（%s）" % prev)
+    L.append("")
+    L.append("| 项目 | 数值 |")
+    L.append("|---|---:|")
+    L.append("| 收盘 | %s |" % px)
+    L.append("| 前收 | %s |" % pc)
+    L.append("| 日内高 / 低 | %s / %s |" % (hi, lo))
+    L.append("| VWAP | %s |" % (round(vw, 2) if vw else "缺"))
+    L.append("| 日位置 | %s |" % (round(daypos, 1) if daypos is not None else "缺"))
+    L.append("")
+    L.append("## 2. 明日关键位（情景参考，不是买卖建议）")
+    L.append("")
+    if px is not None and hi is not None and lo is not None:
+        L.append("| 位置 | 价位 | 依据 |")
+        L.append("|---|---:|---|")
+        L.append("| 压力1 | %.2f | 前日高 |" % hi)
+        L.append("| 压力2 | %.2f | 前日高 +2%% |" % (hi * 1.02))
+        L.append("| 中轴 | %.2f | 前日 VWAP |" % vw if vw else "| 中轴 | 缺 | 前日 VWAP 缺 |")
+        L.append("| 现价参考 | %.2f | 前收 |" % px)
+        L.append("| 支撑1 | %.2f | 前日低 |" % lo)
+        L.append("| 支撑2 | %.2f | 前日低 -2%% |" % (lo * 0.98))
+        L.append("| 昨收 | %.2f | 缺口参照 |" % pc if pc else "| 昨收 | 缺 | 缺口参照缺 |")
+        L.append("")
+        L.append("- 缺口：高开 +1.5%% 约 %.2f；低开 -1.5%% 约 %.2f。" % (pc * 1.015, pc * 0.985))
+    else:
+        L.append("关键位数据缺失，不能编造。")
+    L.append("")
+    L.append("## 3. 三种情景（只做预案，不硬给方向）")
+    L.append("")
+    L.append("1. **高开/强开**：竞价在昨收上方且 CPO 同行同步；先看前日高附近是否放量突破，不追第一笔。")
+    L.append("2. **平开/区间**：在昨收与 VWAP 之间震荡；只观察承接与 3 秒大单方向，不预设单边。")
+    L.append("3. **低开/走弱**：跌破前日低；先看是否收回，不能把“低开”直接等同买点；风控优先。")
+    L.append("")
+    L.append("## 4. CPO 同行上一交易日")
+    L.append("")
+    L.append("| 代码 | 名称 | 收盘 | 涨跌幅 | 日高/低 |")
+    L.append("|---|---|---:|---:|---|")
+    for code, name in PEERS:
+        s = by.get(code)
+        if not s:
+            L.append("| %s | %s | 缺 | 缺 | 缺 |" % (code, name))
+            continue
+        L.append("| %s | %s | %s | %s%% | %s / %s |" % (
+            code, name, s.get("price"), s.get("chgPct"), s.get("high"), s.get("low")))
+    L.append("")
+    L.append("## 5. 数据缺口与待确认")
+    L.append("")
+    L.append("- 本文件只使用 `research/forward_data/%s.jsonl`；若前一交易日 PWA 未开盘采集，数据缺失。" % prev)
+    L.append("- **未自动抓取隔夜美股/宏观/公告**；08:30 后请结合消息面与 09:25 竞价确认，不把本文当完整信息。")
+    L.append("- 没有 L2/3 秒分笔的次日盘前预测；盘前只给关键位与情景，不承诺胜率。")
+    L.append("")
+    L.append("## 6. 09:25 竞价确认要回答什么")
+    L.append("")
+    L.append("- 竞价相对昨收的缺口、量能；相对前日高/低的距离；CPO 同行是否同步。")
+    L.append("- 竞价高开但无量 → 不追；低开但同行强 → 等开盘承接，不抢第一笔。")
+    L.append("- 盘前情景是否被竞价确认/否定；若否定，执行对应情景，不硬套盘前判断。")
+    L.append("")
+    L.append("不构成投资建议。")
+    L.append("")
+    os.makedirs(OUT, exist_ok=True)
+    p = os.path.join(OUT, "%s_premarket.md" % day)
+    with io.open(p, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(L))
+    print("saved", p, "prev", prev, "snap", snap.get("t"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
