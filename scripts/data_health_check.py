@@ -34,6 +34,9 @@ EXPECTED_TASKS = [
     "HKRadar-HistoryDaily",
     "HKRadar-Weekly",
     "HKRadar-WatchlistWatcher",
+    "HKRadar-FocusMidday",
+    "HKRadar-FocusReview",
+    "HKRadar-FocusWeekly",
 ]
 
 checks: list[dict] = []
@@ -119,16 +122,18 @@ def check_ticks(now: datetime, trading: bool) -> None:
 def check_focus(now: datetime, trading: bool) -> None:
     day = now.strftime("%Y%m%d")
     fdir = RESEARCH / "focus" / "300308"
-    report = fdir / f"{day}.md"
-    premarket = fdir / f"{day}_premarket.md"
+    report = fdir / f"review_{day}.md"
+    midday = fdir / f"mid_{day}.md"
+    legacy = fdir / f"{day}.md"
     files = sorted(fdir.glob("*.md")) if fdir.exists() else []
     latest = files[-1].name if files else "无"
     if not report.exists():
         live = trading and (now.hour, now.minute) >= (15, 20)
         add("focus", "300308 专项报告", "warn" if live else "info",
-            f"今日 {day}.md 未生成；目录最新={latest}")
+            f"今日 review_{day}.md 未生成；午间={'有' if midday.exists() else '无'}；目录最新={latest}")
     else:
-        add("focus", "300308 专项报告", "ok", f"{report.name} 已生成；盘前稿={'有' if premarket.exists() else '未生成'}", latest)
+        add("focus", "300308 专项报告", "ok",
+            f"{report.name} 已生成；午间={'有' if midday.exists() else '未生成'}；旧基线={'有' if legacy.exists() else '无'}", latest)
 
 
 def check_tdx(now: datetime) -> None:
