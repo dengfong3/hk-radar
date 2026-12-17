@@ -158,7 +158,41 @@ def main():
             lines.append("| %s %s | 读取失败 | - | %s |" % (code, name, e))
 
     lines.append("")
-    lines.append("## 5. 数据完整性")
+    lines.append("## 5. 本地 L2 分时特征（300308）")
+    lines.append("")
+    l2f = os.path.join(BASE, "research", "forward_data", "l2_features", "l2_features_%s.jsonl" % today)
+    l2rows = []
+    if os.path.exists(l2f):
+        try:
+            with io.open(l2f, encoding="utf-8") as f:
+                for ln in f:
+                    ln = ln.strip()
+                    if not ln:
+                        continue
+                    try:
+                        obj = json.loads(ln)
+                    except Exception:
+                        continue
+                    if str(obj.get("code", "")).endswith("300308"):
+                        l2rows.append(obj)
+        except Exception as e:
+            lines.append("- L2 特征读取失败：%s" % e)
+    if l2rows:
+        lines.append("| 时点 | 最新 | 均价偏离 | 主动买占比 | 大单净额 | 特大单净额 | 尾盘大单 | 竞价买占比 |")
+        lines.append("|---|---:|---:|---:|---:|---:|---:|---:|")
+        for obj in sorted(l2rows, key=lambda x: str(x.get("cutoff", ""))):
+            f = obj.get("features") or {}
+            lines.append("| %s | %.2f | %+.2f%% | %.1f%% | %s | %s | %s | %s |" % (
+                obj.get("cutoff", "-"), float(f.get("last") or 0), float(f.get("devVwapPct") or 0),
+                float(f.get("buyRatio") or 0), fmt_money(f.get("largeNet")), fmt_money(f.get("hugeNet")),
+                fmt_money(f.get("tailLargeNet")),
+                ("%.1f%%" % float(f.get("auctionBuyRatio"))) if f.get("auctionBuyRatio") is not None else "-"))
+        lines.append("")
+        lines.append("- L2 口径只作盘口/大单结构证据，不单独构成买卖信号；与 3 秒分笔主动买卖、日度资金流交叉看。")
+    else:
+        lines.append("- 今日 300308 的 L2 分时特征未生成。15:05 L2 任务应先归档并解析；15:10 复盘仍缺失时需检查本地 L2 是否在盘中打开过 300308 页面。")
+    lines.append("")
+    lines.append("## 6. 数据完整性")
     lines.append("")
     complete = True
     if rows:
@@ -177,7 +211,7 @@ def main():
     lines.append("- 日度资金流为最近收盘日；当日盘中资金以 3 秒分笔大单口径为准。")
     lines.append("- 数据缺口/异常需在 15:10 后复核；本报告不包含弹窗台账（PWA 本地存储）。")
     lines.append("")
-    lines.append("## 6. 明日观察位")
+    lines.append("## 7. 明日观察位")
     lines.append("")
     if r3:
         lines.append("- 参考位：今日高 %.2f / 低 %.2f / VWAP %.2f / 昨收 %.2f。" % (
