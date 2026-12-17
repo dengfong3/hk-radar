@@ -71,4 +71,4 @@ python -X utf8 scripts\ml\score_v2_candidates.py
 
 ## 6. M3 集成结果（2026-12-17）
 
-M3a（base HGB + rank HGB）与 M3b（M2b 滚动校准 + base 全窗口）均未出现三折全过候选：M2b 滚动校准 top0.5 为 wf1 68.05%、wf2 71.69%、holdout 50.44%；base top0.5 为 54.73%、27.29%、79.49%；简单集成反而不如单模型。详细见 `docs/ML_v5_M3_ensemble_report.md`。当前仍**不部署**，下一步为 M3c/M4 与数据补齐。
+M3a（base HGB + rank HGB）与 M3b（M2b 滚动校准 + base 全窗口）均未出现三折全过候选：M2b 滚动校准 top0.5 为 wf1 68.05%、wf2 71.69%、holdout 50.44%；base top0.5 为 54.73%、27.29%、79.49%；简单集成反而不如单模型。M3c 按 regime 混合也未通过：wf1/wf2 上选出的规则在 holdout 仅 31.80%；分 regime 后 strong/weak 的模型优势在 wf2/holdout 之间翻转，说明当前 20 日指数 regime 标签不稳定。详细见 `docs/ML_v5_M3_ensemble_report.md`。当前仍**不部署**，下一步为 M4 证据分层与数据补齐。
