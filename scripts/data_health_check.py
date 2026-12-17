@@ -235,6 +235,26 @@ def check_announcements(now: datetime, trading: bool) -> None:
     add("ann", "公告采集", status, f"最新 {latest}；距今 {gap} 天；今天是否已跑需看 18:30 后")
 
 
+def check_ledger(now: datetime) -> None:
+    p = RESEARCH / "forward_data" / "alert_ledger" / "ledger.json"
+    meta = load_json(RESEARCH / "forward_data" / "alert_ledger" / "meta.json") or {}
+    if not p.exists():
+        add("ledger", "弹窗结果台账", "info",
+            "尚未同步；在 PWA「弹窗结果台账」点导出后，15:10/11:35 复盘任务会自动同步 Downloads 最新导出文件")
+        return
+    try:
+        obj = json.loads(p.read_text(encoding="utf-8-sig"))
+        entries = obj.get("entries") or []
+        dash = now.strftime("%Y-%m-%d")
+        today = [e for e in entries if str(e.get("date", "")) == dash]
+        exported = str(obj.get("exportedAt", ""))
+        add("ledger", "弹窗结果台账", "ok" if today else "info",
+            f"已同步 {len(entries)} 条（今日 {len(today)} 条）；导出时间 {exported or meta.get('exportedAt', '?')}；"
+            f"源文件 {meta.get('source', '?')}")
+    except Exception as e:
+        add("ledger", "弹窗结果台账", "warn", f"台账文件无法读取：{e}")
+
+
 def check_pwa_version() -> None:
     local = "?"
     try:
@@ -269,6 +289,7 @@ def main() -> int:
     check_tdx(now)
     check_ext()
     check_announcements(now, trading)
+    check_ledger(now)
     if not args.no_live:
         check_pwa_version()
 
