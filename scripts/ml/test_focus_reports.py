@@ -10,6 +10,7 @@ import sys
 import unittest
 
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(BASE, "scripts", "ml"))
 FOCUS = os.path.join(BASE, "research", "focus", "300308")
 REVIEW = os.path.join(FOCUS, "review_20261217.md")
 PREMARKET = os.path.join(FOCUS, "20261218_premarket.md")
@@ -85,6 +86,26 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("本轮账户收益", mod)
         self.assertIn("本轮股价涨跌", mod)
         self.assertIn("距 +20%% 目标", mod)
+
+    def test_baseline_price_has_zero_performance(self):
+        from focus_account import account_lines
+        txt = "\n".join(account_lines(457.99))
+        self.assertIn("基准（12-17 收盘）", txt)
+        self.assertIn("**+0.00%**", txt)
+        self.assertIn("**+0.00%**", txt)
+        self.assertIn("还差 **34,320 元**", txt)
+        self.assertIn("缓冲 **8,580 元**", txt)
+        self.assertIn("549.59", txt)
+        self.assertIn("435.09", txt)
+
+    def test_price_plus_20_is_not_account_plus_20(self):
+        from focus_account import account_lines
+        txt = "\n".join(account_lines(549.59))
+        # price +20% from 457.99, but 80k cash makes account only about +10.68%
+        self.assertIn("**+10.68%**", txt)
+        self.assertIn("**+20.00%**", txt)
+        self.assertIn("还差 **16,000 元**", txt)
+        self.assertIn("缓冲 **26,900 元**", txt)
 
 
 if __name__ == "__main__":
