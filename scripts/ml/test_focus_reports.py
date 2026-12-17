@@ -54,8 +54,8 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("不构成投资建议", txt)
 
     def test_review_corrections_are_recorded(self):
-        txt = read(REVIEW)
-        self.assertIn("4737", txt)
+        txt = read(os.path.join(FOCUS, "20261217.md"))
+        self.assertIn("4,737", txt)
         self.assertIn("454.95", txt)
         self.assertIn("09:25", txt)
         self.assertNotIn("上午缺失", txt)
