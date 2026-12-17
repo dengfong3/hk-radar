@@ -192,6 +192,38 @@ def main():
     else:
         lines.append("- 今日 300308 的 L2 分时特征未生成。15:05 L2 任务应先归档并解析；15:10 复盘仍缺失时需检查本地 L2 是否在盘中打开过 300308 页面。")
     lines.append("")
+    lines.append("## 5b. 3 秒分笔 × L2 × VWAP 交叉证据")
+    lines.append("")
+    r3x = rows.get("300308")
+    if r3x and l2rows:
+        latest_l2 = sorted(l2rows, key=lambda x: str(x.get("cutoff", "")))[-1]
+        lf = latest_l2.get("features") or {}
+        px = float(r3x.get("price") or 0)
+        vwap = float(r3x.get("vwap") or 0)
+        flow3 = float(r3x.get("bigNet") or 0)
+        l2large = float(lf.get("largeNet") or 0)
+        if px < vwap * 0.998 and flow3 < 0 and l2large < 0:
+            label = "价格弱 + 3 秒大单净流出 + L2 大单净流出：同向偏弱（风险共振）"
+        elif px < vwap * 0.998 and flow3 > 0:
+            label = "价格弱 + 3 秒大单净流入：价格/资金分歧"
+        elif px > vwap and flow3 > 0 and l2large > 0:
+            label = "价格强 + 3 秒/L2 大单同向流入：结构性偏强"
+        elif px > vwap and flow3 > 0 and l2large <= 0:
+            label = "价格强但 L2 大单流出：上涨质量待确认"
+        else:
+            label = "价格与资金方向不一致：等待确认"
+        lines.append("- 3 秒分笔：现价 %.2f，VWAP %.2f（偏离 %+.2f%%），当日大单 %s，最近 5 分钟大单 %s，主动买占比 %s。" % (
+            px, vwap, (px / vwap - 1) * 100 if vwap else 0, fmt_money(flow3), fmt_money(r3x.get("last5BigNet")),
+            ("%.1f%%" % (float(r3x.get("activeBuyRatio") or 0) * 100)) if r3x.get("activeBuyRatio") is not None else "-"))
+        lines.append("- 最新 L2（%s）：大单净额 %s，特大单净额 %s，主动买占比 %s，均价偏离 %+.2f%%。" % (
+            latest_l2.get("cutoff", "-"), fmt_money(l2large), fmt_money(lf.get("hugeNet")),
+            ("%.1f%%" % float(lf.get("buyRatio") or 0)), float(lf.get("devVwapPct") or 0)))
+        if str(latest_l2.get("cutoff", "")) != "14:45":
+            lines.append("- ⚠️ L2 最新时点 %s 与当前 3 秒分笔不同步，仅作结构对照，不能当作同刻确认。" % latest_l2.get("cutoff", "-"))
+        lines.append("- 自动标签：**%s**。这是证据汇总，不是买卖信号；是否提升提示精度必须经过 D2/D3 回放与 W2 影子验收。" % label)
+    else:
+        lines.append("- 3 秒分笔或 L2 特征缺失，无法做交叉证据；不补造结论。")
+    lines.append("")
     lines.append("## 6. 数据完整性")
     lines.append("")
     complete = True
