@@ -82,6 +82,9 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("历史成本", mod)
         self.assertIn("不作考核", mod)
         self.assertIn("考核基准", mod)
+        self.assertIn("本轮账户收益", mod)
+        self.assertIn("本轮股价涨跌", mod)
+        self.assertIn("距 +20%% 目标", mod)
 
 
 if __name__ == "__main__":

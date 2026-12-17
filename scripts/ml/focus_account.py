@@ -52,6 +52,10 @@ def account_lines(price, title="考核基准与账户目标（按 2026-12-17 收
         return L
     px = float(price)
     mkt = shares * px
+    equity = mkt + cash
+    base_eq = float(a["base_equity"])
+    perf_pct = (equity / base_eq - 1.0) * 100.0 if base_eq else 0.0
+    price_ret_pct = (px / base_price - 1.0) * 100.0 if base_price else 0.0
     unreal = (px - cost) * shares
     unreal_pct = (px / cost - 1.0) * 100.0 if cost else 0.0
     L.append("| 项目 | 数值 |")
@@ -66,6 +70,11 @@ def account_lines(price, title="考核基准与账户目标（按 2026-12-17 收
     L.append("| 股价参考（不是账户目标） | +20%% = **%.2f**；-5%% = **%.2f** |" % (target_price, stop_price))
     L.append("| 可用现金 | **%s 元**（全部可用） |" % format(cash, ",.0f"))
     L.append("| 当前价 / 持股市值 | %.2f / **%s 元** |" % (px, format(mkt, ",.0f")))
+    L.append("| **本轮账户收益**（12-17 收盘起算） | **%+.2f%%** / 权益 **%s 元** |" % (
+        perf_pct, format(equity, ",.0f")))
+    L.append("| **本轮股价涨跌**（12-17 收盘起算） | **%+.2f%%** |" % price_ret_pct)
+    L.append("| 距 +20%% 目标 / 距 -5%% 硬线 | 还差 **%s 元** / 缓冲 **%s 元** |" % (
+        format(max(0.0, target_eq - equity), ",.0f"), format(max(0.0, equity - stop_eq), ",.0f")))
     L.append("| 历史成本（仅记录，**不作考核**） | **%.4f 元/股**（成本金额 %.2f） |" % (cost, cost * shares))
     L.append("| 历史浮盈（**不计入本轮考核**） | %+.2f 元（%+.2f%%） |" % (unreal, unreal_pct))
     L.append("")
