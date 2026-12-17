@@ -11,6 +11,7 @@ FOCUS = [("300308", "中际旭创"), ("300620", "光库科技"), ("300502", "新
 FF_DIR = os.path.join(BASE, "research", "ext_data", "fundflow")
 OUT_DIR = os.path.join(BASE, "research", "focus", "weekly")
 TICK_ROOT = os.path.join(BASE, "research", "forward_data", "ticks_auto")
+L2F_ROOT = os.path.join(BASE, "research", "forward_data", "l2_features")
 
 
 def load_json(path):
@@ -139,7 +140,41 @@ def main():
             lines.append("| %s %s | 读取失败 | - | %s |" % (code, name, e))
     lines.append("")
 
-    lines.append("## 4. 本周观察与下周动作")
+    lines.append("## 4. L2 与数据完整性")
+    lines.append("")
+    lines.append("| 日期 | 3 秒分笔 | L2 特征条数 | 300308 L2 时点 | 4 时点齐全 |")
+    lines.append("|---|---:|---:|---|---|")
+    l2_ok_days = 0
+    for day in available:
+        l2p = os.path.join(L2F_ROOT, "l2_features_%s.jsonl" % day)
+        n = 0
+        cuts = []
+        if os.path.exists(l2p):
+            try:
+                with io.open(l2p, encoding="utf-8") as f:
+                    for ln in f:
+                        ln = ln.strip()
+                        if not ln:
+                            continue
+                        try:
+                            obj = json.loads(ln)
+                        except Exception:
+                            continue
+                        n += 1
+                        if str(obj.get("code", "")).endswith("300308"):
+                            cuts.append(str(obj.get("cutoff", "")))
+            except Exception:
+                pass
+        cuts = sorted(set(cuts))
+        full = all(x in cuts for x in ("10:30", "11:20", "13:30", "14:45"))
+        if full:
+            l2_ok_days += 1
+        lines.append("| %s | %s | %d | %s | %s |" % (
+            day, "有" if day in available else "无", n, ",".join(cuts) if cuts else "无", "是" if full else "否"))
+    lines.append("")
+    lines.append("- 本周 300308 L2 四时点齐全天数：**%d / %d**。L2 只在盘中打开过该股 L2 页面时才有本地文件；缺失日不能补造。" % (l2_ok_days, len(available)))
+    lines.append("")
+    lines.append("## 5. 本周观察与下周动作")
     lines.append("")
     if ok_days:
         lines.append("- 300308 周内大单净额方向与价格方向是否同步：%s。" % (
@@ -152,6 +187,7 @@ def main():
     lines.append("- 下周观察：300308 相对 CPO 同类的资金强弱延续性；日度资金流与 3 秒大单方向是否一致；数据缺失/异常。")
     lines.append("- **规则/阈值不因周报直接改动**；候选规则必须经过 D2/D3 回放 + W1 同类/全 A 验证 + W2 shadow，不达 gate 不上线。")
     lines.append("- 数据核对：L2 本地归档、东财客户端 L2 页面是否保持；3 秒分笔是否覆盖完整交易日。")
+    lines.append("- 本周已有证据：D2 规则回放、D3 首轮资金流条件化、W1 全 A 5m/日线均未产出 60%–70% 可部署候选；报告见 `research/focus/300308/rule_replay.md`、`docs/CPO_W1_fullA_5m_report.md`、`docs/CPO_D3_flow_daily_condition.md`。")
     lines.append("")
 
     out = os.path.join(OUT_DIR, "week_%s.md" % today)
