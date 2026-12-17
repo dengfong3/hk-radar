@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""每日数据与运行体检（08:25 定时；也可手动运行）。
+
+目标：在用户打开盘前报告之前，先发现「任务没跑 / 行情没到 / 数据过期 / 报告缺失 /
+线上版本不一致」等问题。只读检查，不修改任何业务数据。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parent.parent
+RESEARCH = BASE / "research"
+LOG_DIR = RESEARCH / "forward_data" / "logs"
+PWA_URL = "https://dengfong3.github.io/hk-radar/index.html"
+
+FOCUS_CODES = ["300308", "300620", "300502", "300394", "600183", "000988"]
+EXPECTED_TASKS = [
+    "HKRadar-OpenEastmoney",
+    "HKRadar-DataHealth",
+    "HKRadar-Intraday",
+    "HKRadar-OpenPWA",
+    "HKRadar-OpenPWA-Pre",
+    "HKRadar-OpenPWA-Pool",
+    "HKRadar-TicksAuto",
+    "HKRadar-Announcements",
+    "HKRadar-L2Daily",
+    "HKRadar-HistoryDaily",
+    "HKRadar-Weekly",
+    "HKRadar-WatchlistWatcher",
+]
+
+checks: list[dict] = []
+
+
+def add(cid: str, name: str, status: str, detail: str, value: object = None) -> None:
+    checks.append({"id": cid, "name": name, "status": status, "detail": detail, "value": value})
+
+
+def load_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def parse_dt(s: str):
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d", "%Y%m%d"):
+        try:
+            return datetime.strptime(s, fmt)
+        except Exception:
+            continue
+    return None
+
+
+def check_tasks() -> None:
+    ps = (
+        "Get-ScheduledTask -TaskName 'HKRadar-*' | "
+        "Select-Object TaskName,State | ConvertTo-Json -Compress"
+    )
+    try:
+        out = subprocess.check_output(
+            ["powershell", "-NoProfile", "-Command", ps],
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=30,
+        ).strip()
+        data = json.loads(out) if out else []
+        if isinstance(data, dict):
+            data = [data]
+        states = {str(x.get("TaskName")): str(x.get("State")) for x in data}
+    except Exception as e:
+        add("tasks", "Windows 计划任务", "warn", f"无法读取任务状态：{e}")
+        return
+    missing = [n for n in EXPECTED_TASKS if n not in states]
+    disabled = [n for n, s in states.items() if s.lower() in ("disabled", "已禁用")]
+    if missing or disabled:
+        add("tasks", "Windows 计划任务", "fail", f"缺失={missing or '无'}；禁用={disabled or '无'}", states)
+    else:
+        add("tasks", "Windows 计划任务", "ok", f"{len(states)} 个 HKRadar 任务存在", states)
+
+
+def check_ticks(now: datetime, trading: bool) -> None:
+    day = now.strftime("%Y%m%d")
+    path = RESEARCH / "forward_data" / "ticks_auto" / day / "summary_latest.json"
+    if not path.exists():
+        live = trading and (now.hour, now.minute) >= (9, 35)
+        add("ticks", "3 秒分笔自动采集", "fail" if live else "info",
+            f"今日尚无 summary_latest.json（{path.name}）；09:35 后若仍无则异常")
+        return
+    data = load_json(path) or {}
+    rows = data.get("rows") or []
+    codes = {str(r.get("code")) for r in rows}
+    missing = [c for c in FOCUS_CODES if c not in codes]
+    updated = parse_dt(str(data.get("updated", "")))
+    age = int((now - updated).total_seconds()) if updated else None
+    detail = f"{len(rows)} 只，更新 {(data.get('updated') or '?')}"
+    if updated is None:
+        detail += "；无法解析更新时间"
+    elif age is not None:
+        detail += f"（{age}s 前）"
+    if missing:
+        add("ticks", "3 秒分笔自动采集", "fail", detail + f"；缺少重点股：{missing}", sorted(codes))
+    elif trading and 9 * 60 + 30 <= now.hour * 60 + now.minute <= 15 * 60 and (age is None or age > 180):
+        add("ticks", "3 秒分笔自动采集", "fail", detail + "；盘中超过 180 秒未更新", sorted(codes))
+    elif trading and age is not None and age > 600:
+        add("ticks", "3 秒分笔自动采集", "warn", detail + "；超过 10 分钟未更新", sorted(codes))
+    else:
+        add("ticks", "3 秒分笔自动采集", "ok", detail, sorted(codes))
+
+
+def check_focus(now: datetime, trading: bool) -> None:
+    day = now.strftime("%Y%m%d")
+    fdir = RESEARCH / "focus" / "300308"
+    report = fdir / f"{day}.md"
+    premarket = fdir / f"{day}_premarket.md"
+    files = sorted(fdir.glob("*.md")) if fdir.exists() else []
+    latest = files[-1].name if files else "无"
+    if not report.exists():
+        live = trading and (now.hour, now.minute) >= (15, 20)
+        add("focus", "300308 专项报告", "warn" if live else "info",
+            f"今日 {day}.md 未生成；目录最新={latest}")
+    else:
+        add("focus", "300308 专项报告", "ok", f"{report.name} 已生成；盘前稿={'有' if premarket.exists() else '未生成'}", latest)
+
+
+def check_tdx(now: datetime) -> None:
+    meta = load_json(RESEARCH / "tdx_5m_meta.json") or {}
+    days = meta.get("days")
+    rng = meta.get("date_range") or []
+    latest = parse_dt(str(rng[-1])) if rng else None
+    if not meta:
+        add("tdx", "通达信 5 分钟数据", "fail", "缺少 research/tdx_5m_meta.json")
+        return
+    gap = (now - latest).days if latest else None
+    status = "ok"
+    if latest is None or (gap is not None and gap > 5):
+        status = "warn"
+    add("tdx", "通达信 5 分钟数据", status,
+        f"{meta.get('stocks_parsed')} 只 / {days} 日 / {rng[0] if rng else '?'}–{rng[-1] if rng else '?'}；最新距今 {gap} 天")
+
+
+def check_ext() -> None:
+    meta = load_json(RESEARCH / "ext_data" / "download_meta.json") or {}
+    ff = meta.get("fundflow") or {}
+    lhb = meta.get("lhb") or {}
+    ff_codes = int(ff.get("codes") or 0)
+    lhb_n = int(lhb.get("count") or 0)
+    if ff_codes < 100:
+        add("ext_fflow", "资金流数据", "warn", f"仅 {ff_codes} 只（全 A 资金流尚未补齐）；上次运行 {meta.get('at', '?')}")
+    else:
+        add("ext_fflow", "资金流数据", "ok", f"{ff_codes} 只，{ff.get('rows')} 行；运行时 {meta.get('at', '?')}")
+    if lhb_n > 1000:
+        add("ext_lhb", "龙虎榜历史", "ok", f"{lhb_n} 行 / {lhb.get('start', '?')}–{lhb.get('end', '?')}")
+    else:
+        add("ext_lhb", "龙虎榜历史", "warn", f"仅 {lhb_n} 行")
+
+
+def check_announcements(now: datetime, trading: bool) -> None:
+    adir = RESEARCH / "forward_data" / "announcements"
+    files = sorted(adir.glob("announcements_*.json")) if adir.exists() else []
+    if not files:
+        add("ann", "公告采集", "warn", "无公告输出文件")
+        return
+    latest = files[-1].name.replace("announcements_", "").replace(".json", "")
+    latest_dt = parse_dt(latest)
+    gap = (now - latest_dt).days if latest_dt else None
+    status = "ok" if gap is not None and gap <= 3 else "warn"
+    add("ann", "公告采集", status, f"最新 {latest}；距今 {gap} 天；今天是否已跑需看 18:30 后")
+
+
+def check_pwa_version() -> None:
+    local = "?"
+    try:
+        html = (BASE / "index.html").read_text(encoding="utf-8", errors="ignore")
+        m = re.search(r'var APP_VERSION\s*=\s*"([^"]+)"', html)
+        local = m.group(1) if m else "?"
+    except Exception:
+        pass
+    try:
+        req = urllib.request.Request(PWA_URL, headers={"User-Agent": "hk-radar-health/1.0"})
+        live = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", errors="ignore")
+        m = re.search(r'var APP_VERSION\s*=\s*"([^"]+)"', live)
+        remote = m.group(1) if m else "?"
+        if remote != local:
+            add("pwa_version", "PWA 线上版本", "warn", f"本地={local}；线上={remote}（未发布或缓存）")
+        else:
+            add("pwa_version", "PWA 线上版本", "ok", f"{local}")
+    except Exception as e:
+        add("pwa_version", "PWA 线上版本", "warn", f"本地={local}；线上检查失败：{e}")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--no-live", action="store_true", help="跳过线上版本检查")
+    args = ap.parse_args()
+    now = datetime.now()
+    trading = now.weekday() < 5
+    check_tasks()
+    check_ticks(now, trading)
+    check_focus(now, trading)
+    check_tdx(now)
+    check_ext()
+    check_announcements(now, trading)
+    if not args.no_live:
+        check_pwa_version()
+
+    counts = {"ok": 0, "warn": 0, "fail": 0, "info": 0}
+    for c in checks:
+        counts[c["status"]] = counts.get(c["status"], 0) + 1
+    icon = {"ok": "OK", "warn": "WARN", "fail": "FAIL", "info": "INFO"}
+    day = now.strftime("%Y%m%d")
+    lines = [
+        f"# 数据体检 {now.strftime('%Y-%m-%d %H:%M')}",
+        "",
+        f"**结果：{counts['ok']} OK / {counts['warn']} WARN / {counts['fail']} FAIL**",
+        "",
+        "| 检查 | 状态 | 详情 |",
+        "|---|---|---|",
+    ]
+    for c in checks:
+        lines.append(f"| {c['name']} | {icon.get(c['status'], c['status'])} | {c['detail']} |")
+    md = "\n".join(lines) + "\n"
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    (LOG_DIR / f"data_health_{day}.md").write_text(md, encoding="utf-8")
+    (LOG_DIR / f"data_health_{day}.json").write_text(
+        json.dumps({"at": now.strftime("%Y-%m-%d %H:%M:%S"), "trading": trading, "counts": counts, "checks": checks},
+                   ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    print(md)
+    return 1 if counts["fail"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
