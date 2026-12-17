@@ -1,7 +1,7 @@
 {
-  "version": "m0-2026-12-16",
-  "status": "approved-by-user-2026-12-16",
-  "approved_scope": "高置信档 90%；整体 55%-65%；覆盖≥5%；OOS≥100笔；跨≥3 regime；Wilson 95% 下界≥85%；扣0.25%成本；T+1可执行",
+  "version": "m0-2026-12-17-high90",
+  "status": "approved-by-user-2026-12-17",
+  "approved_scope": "高置信档 90%；整体 55%-65%；高置信档覆盖≥0.5%（全A/CPO池口径）；OOS≥100笔；跨≥3 regime；Wilson 95% 下界≥85%；扣0.25%成本；T+1可执行；回撤≤20%",
   "primary": {
     "name": "high_confidence_tier",
     "market": "A-share",
@@ -17,7 +17,7 @@
     ],
     "precision_min": 0.90,
     "wilson_lower_min": 85.0,
-    "coverage_min": 0.05,
+    "coverage_min": 0.005,
     "sample_min": 100,
     "regimes_min": 3,
     "max_drawdown_max_pct": 20.0
@@ -47,7 +47,7 @@
   },
   "thresholds": [0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95],
   "gate": {
-    "rule": "pass iff n>=sample_min AND coverage>=coverage_min AND winNet>=precision_min AND wilson_lower>=wilson_lower_min AND distinct_regimes>=regimes_min",
+    "rule": "pass iff n>=sample_min AND coverage>=coverage_min AND winNet>=precision_min AND wilson_lower>=wilson_lower_min AND distinct_regimes>=regimes_min AND max_drawdown>=-max_drawdown_max_pct",
     "note": "M0 only reports; no model replacement. 90% tier is a claim; must pass all gates on OOS data."
   },
   "change_control": {
