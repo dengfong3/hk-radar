@@ -5,6 +5,7 @@
 """
 import argparse, io, json, os, sys, urllib.request
 from datetime import datetime, date
+from focus_account import account_lines
 
 BASE = r"E:\12-1-good\hk-radar-pwa"
 FOCUS = [("300308", "中际旭创"), ("300620", "光库科技"), ("300502", "新易盛"),
@@ -176,6 +177,8 @@ def main():
         lines.append("缺失分笔数据。")
         ok = False
 
+    lines.append("")
+    lines.extend(account_lines(close_px))
     lines.append("")
     lines.append("## 2. 结构观察（自动，不做方向判断）")
     lines.append("")

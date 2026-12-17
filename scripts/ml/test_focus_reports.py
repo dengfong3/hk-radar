@@ -70,6 +70,13 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("open_", plan)
         self.assertIn("latest_open", plan)
 
+    def test_account_section_uses_confirmed_basis(self):
+        mod = read(os.path.join(BASE, "scripts", "ml", "focus_account.py"))
+        self.assertIn("393.5876", mod)
+        self.assertIn("205917.60", mod)
+        self.assertIn("163018.10", mod)
+        self.assertIn("171598.0", mod)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

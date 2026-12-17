@@ -10,6 +10,7 @@ import io
 import json
 import os
 import sys
+from focus_account import account_lines
 
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FD = os.path.join(BASE, "research", "forward_data")
@@ -93,6 +94,8 @@ def main():
     L.append("")
     L.append("> 生成：%s；数据截至上一交易日 %s 收盘；只用本地落盘数据，不抓新闻、不预测。" % (gen, prev))
     L.append("> 说明：本文件是盘前情景与关键位，不是买卖指令；不构成投资建议。")
+    L.append("")
+    L.extend(account_lines(px))
     L.append("")
     L.append("## 1. 上一交易日（%s）" % prev)
     L.append("")
