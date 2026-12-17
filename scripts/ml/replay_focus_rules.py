@@ -89,7 +89,7 @@ def stats(vals):
     }
 
 
-def evaluate_one(code: str, bars: list[dict], daily: list[dict], by_day: dict[str, list[int]]):
+def evaluate_one(code: str, bars: list[dict], daily: list[dict], by_day: dict[str, list[int]], all_rows: bool = False):
     # 日线索引：day -> (ma30, prev_low, prev_close, idx5, idx_ma20)
     idx = {r["day"]: r for r in load_index()}
     idx_days = sorted(idx)
@@ -249,6 +249,8 @@ def evaluate_one(code: str, bars: list[dict], daily: list[dict], by_day: dict[st
                 for rg in ("weak", "strong")
             },
         }
+        if all_rows:
+            out[rule]["allRows"] = rows
     return out
 
 
@@ -305,12 +307,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--codes", default="300308")
     ap.add_argument("--out", default="")
+    ap.add_argument("--all-rows", action="store_true", help="include all trigger rows for downstream flow/sector joins")
     args = ap.parse_args()
     codes = [c.strip().zfill(6) for c in args.codes.split(",") if c.strip()]
     all_res = {}
     for code in codes:
         name, bars, daily, by_day = load_stock(code)
-        res = evaluate_one(code, bars, daily, by_day)
+        res = evaluate_one(code, bars, daily, by_day, all_rows=args.all_rows)
         base = baseline(bars, by_day, daily)
         all_res[code] = {"name": name, "bars": len(bars), "days": len(by_day), "rules": res, "baseline": base}
         print(f"\n## {code} {name} ({len(by_day)} days, {len(bars)} bars)\n")
