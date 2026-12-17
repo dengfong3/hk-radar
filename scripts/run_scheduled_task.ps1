@@ -1,6 +1,6 @@
 ﻿param(
   [Parameter(Mandatory = $true)]
-  [ValidateSet('intraday','l2','history','weekly','openEastmoney','openPWA','announcements')]
+  [ValidateSet('intraday','ticks','l2','history','weekly','openEastmoney','openPWA','announcements')]
   [string]$Task
 )
 
@@ -39,6 +39,9 @@ switch ($Task) {
   "announcements" {
     Invoke-Logged $Python @("research\sync_pwa_watchlist.py", "--downloads", $Downloads)
     Invoke-Logged $Python @("research\collect_announcements.py", "--days=3")
+  }
+  "ticks" {
+    Invoke-Logged $Python @("research\collect_ticks_auto.py", "--loop", "--until=15:05")
   }
   "l2" {
     Invoke-Logged $Python @("research\run_l2_daily.py")

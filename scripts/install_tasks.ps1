@@ -17,6 +17,7 @@ $Downloads = "D:\Users\11341\Downloads"
 $tasks = @(
   @{ Name = "HKRadar-OpenEastmoney"; Task = "openEastmoney"; Time = "09:15"; Hours = 1;  Desc = "自动启动东方财富客户端" },
   @{ Name = "HKRadar-Intraday";      Task = "intraday";      Time = "09:20"; Hours = 7;  Desc = "盘中采集：竞价/盘口/资金流" },
+  @{ Name = "HKRadar-TicksAuto";     Task = "ticks";         Time = "09:20"; Hours = 7;  Desc = "全自选自动分笔监控（腾讯3秒分笔；不依赖东财页面）" },
   @{ Name = "HKRadar-OpenPWA";       Task = "openPWA";       Time = "09:25"; Hours = 1;  Desc = "自动打开 PWA 页面（观察记录）" },
   @{ Name = "HKRadar-OpenPWA-Pool";  Task = "openPWA";       Time = "14:45"; Hours = 1;  Desc = "自动打开 PWA 页面（14:35–15:05 观察池生成；收盘后补生成）" },
   @{ Name = "HKRadar-Announcements"; Task = "announcements"; Time = "18:30"; Hours = 1;  Desc = "公告采集：观察名单最近3天公告（巨潮公开接口）" },
