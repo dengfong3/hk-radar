@@ -113,7 +113,7 @@
 | 工作日 09:20 | `HKRadar-TicksAuto` 自动分笔监控（已有） | 3 秒分笔/摘要 |
 | 工作日 11:35 | `HKRadar-FocusMidday` 自动午间快照 | `research/focus/300308/mid_YYYYMMDD.md` |
 | 工作日 15:05 | 东财 L2 归档 + 解析（已有） | L2 报告 |
-| 工作日 15:10 | `HKRadar-FocusReview` 自动生成中际专项日结（3 秒分笔+资金流+L2 状态） | `research/focus/300308/review_YYYYMMDD.md` |
+| 工作日 15:08 | `HKRadar-FocusReview` 在 15:05 L2 后先出中际专项日结（3 秒分笔+资金流+L2 状态） | `research/focus/300308/review_YYYYMMDD.md` |
 | 每周五 15:30 | `HKRadar-FocusWeekly` 自动周报（6 只重点股 + 资金流；全 A 验证另脚本） | `research/focus/weekly/week_YYYYMMDD.md` |
 | 每月 | 数据/规则/模型版本审计 | 月度专项纪要 |
 
@@ -174,7 +174,7 @@
 | 3 秒分笔+大单 | 已自动运行 | `HKRadar-TicksAuto` 工作日 09:20–15:05；22 只 |
 | L2 归档/特征 | 部分完成（14:45 缺） | 300308 L2 约 3.1MB，本地最后写入 13:58；特征 10:30/11:20/13:30；14:45 缺，体检 WARN |
 | 数据体检 | 已上线并加固 | `HKRadar-DataHealth` 08:25；任务、分笔、专项稿、L2、TDX、资金流、龙虎榜、公告；试跑稿/部分 L2 均会显式标记 |
-| 盘前/竞价文件 | 已补任务（明日生效） | `HKRadar-FocusPremarket` 08:30、`HKRadar-FocusAuction` 09:26；复盘已读取并对照 |
+| 盘前/竞价文件 | 已补任务（明日生效） | `HKRadar-FocusPremarket` 08:20 基础稿 + 08:30 助手补消息面；`HKRadar-FocusAuction` 09:26；复盘已读取并对照 |
 | 15:10 收盘复盘 | 已完成 | `review_20261217.md` 自动生成；`20261217.md` 人工复盘；台账 0 条（13:19 后） |
 | 每日/周五复盘 | 已安装 | `HKRadar-FocusMidday` 11:35、`HKRadar-FocusReview` 15:10、`HKRadar-FocusWeekly` 周五 15:30 |
 
