@@ -136,6 +136,24 @@ def check_focus(now: datetime, trading: bool) -> None:
             f"{report.name} 已生成；午间={'有' if midday.exists() else '未生成'}；旧基线={'有' if legacy.exists() else '无'}", latest)
 
 
+def check_l2(now: datetime, trading: bool) -> None:
+    root = RESEARCH / "forward_data" / "l2_raw"
+    dirs = sorted([p for p in root.glob("20*") if p.is_dir()]) if root.exists() else []
+    if not dirs:
+        add("l2", "本地 L2 归档", "warn", "无 l2_raw 归档目录")
+        return
+    latest = dirs[-1]
+    day = latest.name
+    deals = list((latest / "DealL2File").glob("*.dat")) if (latest / "DealL2File").exists() else []
+    ticks = list((latest / "TickData").glob("*.dat")) if (latest / "TickData").exists() else []
+    has_focus = any(p.name == "0_300308.dat" for p in deals)
+    latest_dt = parse_dt(day)
+    gap = (now - latest_dt).days if latest_dt else None
+    status = "ok" if has_focus else "warn"
+    detail = f"最新归档 {day}（距今 {gap} 天）：DealL2 {len(deals)} 只、TickData {len(ticks)} 只；300308 DealL2={'有' if has_focus else '缺失（需盘中打开其 L2 页或自动采集）'}"
+    add("l2", "本地 L2 归档", status, detail)
+
+
 def check_tdx(now: datetime) -> None:
     meta = load_json(RESEARCH / "tdx_5m_meta.json") or {}
     days = meta.get("days")
@@ -211,6 +229,7 @@ def main() -> int:
     check_tasks()
     check_ticks(now, trading)
     check_focus(now, trading)
+    check_l2(now, trading)
     check_tdx(now)
     check_ext()
     check_announcements(now, trading)
