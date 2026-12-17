@@ -1,0 +1,198 @@
+# -*- coding: utf-8 -*-
+"""CPO 重点监控每日自动复盘（15:10 任务）。
+只做数据汇总与规则观察，不生成买卖建议、不改 PWA 阈值。
+数据：3 秒分笔 summary（腾讯）、6 只重点股、东财日度资金流、L2 本地归档状态。
+"""
+import argparse, io, json, os, sys
+from datetime import datetime, date
+
+BASE = r"E:\12-1-good\hk-radar-pwa"
+FOCUS = [("300308", "中际旭创"), ("300620", "光库科技"), ("300502", "新易盛"),
+         ("300394", "天孚通信"), ("600183", "生益科技"), ("000988", "华工科技")]
+FF_DIR = os.path.join(BASE, "research", "ext_data", "fundflow")
+OUT_DIR = os.path.join(BASE, "research", "focus", "300308")
+L2_FILE = r"D:\eastmoney\swc8\data\Stock\DealL2File\0_300308.dat"
+
+
+def load_json(path):
+    with io.open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def fmt_money(v):
+    if v is None:
+        return "-"
+    x = float(v)
+    if abs(x) >= 1e8:
+        return "%+.2f亿" % (x / 1e8)
+    if abs(x) >= 1e4:
+        return "%+.0f万" % (x / 1e4)
+    return "%+.0f" % x
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--date", default=None, help="YYYYMMDD；默认今天")
+    ap.add_argument("--partial-ok", action="store_true", help="盘中试跑（非终稿）")
+    args = ap.parse_args()
+    today = args.date or date.today().strftime("%Y%m%d")
+    now = datetime.now()
+    os.makedirs(OUT_DIR, exist_ok=True)
+
+    tick_dir = os.path.join(BASE, "research", "forward_data", "ticks_auto", today)
+    sp = os.path.join(tick_dir, "summary_latest.json")
+    lines = []
+    ok = True
+    rows = {}
+    updated = ""
+    if os.path.exists(sp):
+        try:
+            d = load_json(sp)
+            updated = d.get("updated", "")
+            for r in d.get("rows", []):
+                rows[r.get("code")] = r
+        except Exception as e:
+            lines.append("> ⚠️ 分笔 summary 读取失败：%s" % e)
+            ok = False
+    else:
+        lines.append("> ⚠️ 未找到 3 秒分笔 summary：`%s`" % sp)
+        ok = False
+
+    # CPO 重点股分笔
+    lines.append("# 300308 中际旭创 + CPO 重点股 每日复盘（%s）" % today)
+    lines.append("")
+    lines.append("> 自动生成：%s；数据口径：腾讯 3 秒逐笔（盘中主动买卖/大单≥100万）、东财日度资金流、本地 L2 归档状态。" % now.strftime("%Y-%m-%d %H:%M"))
+    lines.append("> 仅供研究复盘，不构成投资建议；不是买卖信号。")
+    lines.append("")
+    lines.append("## 1. 今日快照")
+    lines.append("")
+    if rows:
+        lines.append("| 代码 | 名称 | 现价 | 涨跌 | 最高/最低 | VWAP | 日位置 | 主动买占比 | 当日大单净额 | 最近5m大单 | 分笔数/最后时间 |")
+        lines.append("|---|---|---:|---:|---|---:|---:|---:|---:|---:|---|")
+        for code, name in FOCUS:
+            r = rows.get(code)
+            if not r:
+                lines.append("| %s | %s | - | - | - | - | - | - | - | - | 缺失 |" % (code, name))
+                continue
+            lines.append("| %s | %s | %.2f | %+.2f%% | %.2f / %.2f | %.2f | %.1f%% | %s | %s | %s | %s / %s |" % (
+                code, name, r.get("price", 0), r.get("chgPct", 0), r.get("high", 0), r.get("low", 0),
+                r.get("vwap", 0), r.get("dayPosPct", 0),
+                ("%.1f%%" % (r.get("activeBuyRatio", 0) * 100)) if r.get("activeBuyRatio") is not None else "-",
+                fmt_money(r.get("bigNet")), fmt_money(r.get("last5BigNet")),
+                r.get("tickCount", 0), r.get("lastTime", "-")))
+    else:
+        lines.append("缺失分笔数据。")
+        ok = False
+
+    lines.append("")
+    lines.append("## 2. 结构观察（自动，不做方向判断）")
+    lines.append("")
+    r3 = rows.get("300308")
+    if r3:
+        px, vwap = float(r3.get("price", 0)), float(r3.get("vwap", 0) or 0)
+        dev = (px / vwap - 1) * 100 if vwap else 0
+        flow = "净流入" if (r3.get("bigNet") or 0) > 0 else "净流出" if (r3.get("bigNet") or 0) < 0 else "平衡"
+        l5 = "最近5m大单净流出" if (r3.get("last5BigNet") or 0) < 0 else "最近5m大单净流入"
+        lines.append("- 300308：现价 %.2f，VWAP %.2f，偏离 %+.2f%%；当日大单%s（%s），%s（%s）；主动买占比 %s。" % (
+            px, vwap, dev, flow, fmt_money(r3.get("bigNet")), l5, fmt_money(r3.get("last5BigNet")),
+            ("%.1f%%" % (r3.get("activeBuyRatio", 0) * 100)) if r3.get("activeBuyRatio") is not None else "-"))
+        if px < vwap * 0.998 and (r3.get("bigNet") or 0) > 0:
+            lines.append("- 价格在均价下方、但当日大单净流入：按 D3 首轮口径属于“价格弱/资金分歧”，**不能直接写成资金出逃或硬止损已破**；以台账/人工复核为准。")
+        elif px < vwap * 0.998 and (r3.get("bigNet") or 0) < 0:
+            lines.append("- 价格在均价下方且大单净流出：属于“价格弱 + 资金流出”共振，风险等级应高于单纯破 VWAP。")
+        if r3.get("lastTime", "") and r3.get("lastTime", "") < "15:00":
+            lines.append("- ⚠️ 分笔最后时间 %s，早于 15:00，报告为**盘中进行中**；15:10 任务会生成终稿。" % r3.get("lastTime"))
+    else:
+        lines.append("- 300308 分笔缺失。")
+
+    lines.append("")
+    lines.append("## 3. CPO 同类相对强弱")
+    lines.append("")
+    if rows:
+        norm = []
+        for code, name in FOCUS:
+            r = rows.get(code)
+            if r:
+                norm.append((code, name, r.get("chgPct", 0) or 0, r.get("bigNet", 0) or 0, r.get("activeBuyRatio") or 0))
+        norm.sort(key=lambda x: x[3], reverse=True)
+        lines.append("| 排名(按当日大单净额) | 股票 | 涨跌 | 大单净额 | 主动买占比 |")
+        lines.append("|---|---|---:|---:|---:|")
+        for i, (code, name, chg, bn, ab) in enumerate(norm, 1):
+            lines.append("| %d | %s %s | %+.2f%% | %s | %.1f%% |" % (i, code, name, chg, fmt_money(bn), ab * 100))
+        if len(norm) >= 2:
+            lines.append("")
+            lines.append("- 强势排序：%s；弱势排序：%s。" % (
+                "、".join("%s(%+.2f%%)" % (n, c) for _, n, c, _, _ in norm[:3]),
+                "、".join("%s(%+.2f%%)" % (n, c) for _, n, c, _, _ in norm[-2:])))
+    else:
+        lines.append("缺失。")
+
+    lines.append("")
+    lines.append("## 4. 日度资金流（最近一日 / 近5日）")
+    lines.append("")
+    lines.append("| 股票 | 最近日主力净额 | 近5日主力净额 | 数据日期 |")
+    lines.append("|---|---:|---:|---|")
+    for code, name in FOCUS:
+        # fundflow 文件名带市场前缀
+        fn = None
+        for pre in ("sz", "sh", "bj"):
+            p = os.path.join(FF_DIR, pre + code + ".json")
+            if os.path.exists(p):
+                fn = p
+                break
+        if not fn:
+            lines.append("| %s %s | - | - | 缺失 |" % (code, name))
+            continue
+        try:
+            fd = load_json(fn)
+            fr = fd.get("rows") or []
+            if not fr:
+                lines.append("| %s %s | - | - | 空 |" % (code, name))
+                continue
+            last = fr[-1]
+            s5 = sum(float(x[1]) for x in fr[-5:])
+            lines.append("| %s %s | %s | %s | %s |" % (code, name, fmt_money(last[1]), fmt_money(s5), last[0]))
+        except Exception as e:
+            lines.append("| %s %s | 读取失败 | - | %s |" % (code, name, e))
+
+    lines.append("")
+    lines.append("## 5. 数据完整性")
+    lines.append("")
+    complete = True
+    if rows:
+        last_times = [r.get("lastTime", "") for r in rows.values() if r.get("lastTime")]
+        lines.append("- 分笔：%d 只，最后时间 %s，更新时间 %s。" % (len(rows), max(last_times) if last_times else "缺失", updated))
+        if max(last_times) < "15:00":
+            complete = False
+            lines.append("- 分笔未到 15:00，非收盘终稿。")
+    else:
+        complete = False
+    if os.path.exists(L2_FILE):
+        st = os.stat(L2_FILE)
+        lines.append("- 300308 本地 L2：`%s`，%.1f MB，最后写入 %s。" % (L2_FILE, st.st_size / 1024 / 1024, datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M")))
+    else:
+        lines.append("- 300308 本地 L2：未发现 `DealL2File\\0_300308.dat`（只在东财客户端打开过 L2 页面时才有）。")
+    lines.append("- 日度资金流为最近收盘日；当日盘中资金以 3 秒分笔大单口径为准。")
+    lines.append("- 数据缺口/异常需在 15:10 后复核；本报告不包含弹窗台账（PWA 本地存储）。")
+    lines.append("")
+    lines.append("## 6. 明日观察位")
+    lines.append("")
+    if r3:
+        lines.append("- 参考位：今日高 %.2f / 低 %.2f / VWAP %.2f / 昨收 %.2f。" % (
+            r3.get("high", 0), r3.get("low", 0), r3.get("vwap", 0), r3.get("prevClose", 0)))
+        lines.append("- 规则回放结论：D2 的 VWAP3/MA30/放量破位/前低均无稳定正收益；D3 首轮 flow 条件不构成硬规则。**不因单日复盘修改规则或阈值。**")
+        lines.append("- 重点观察：300308 相对 CPO 同类的大单净额与主动买占比是否延续；光库/新易盛/天孚/生益/华工的资金分化。")
+    lines.append("")
+
+    out = os.path.join(OUT_DIR, "review_%s.md" % today)
+    with io.open(out, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines))
+    # 最新指针
+    with io.open(os.path.join(OUT_DIR, "latest_review.md"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines))
+    print("saved", out, "complete", complete, "ok", ok)
+    return 0 if ok else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

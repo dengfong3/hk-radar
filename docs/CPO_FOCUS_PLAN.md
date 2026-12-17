@@ -108,11 +108,11 @@
 | 工作日 09:20 | `HKRadar-TicksAuto` 自动分笔监控（已有） | 3 秒分笔/摘要 |
 | 工作日 11:35 | 午间 CPO/中际快照 | `research/focus/300308/YYYYMMDD_mid.md` |
 | 工作日 15:05 | 东财 L2 归档 + 解析（已有） | L2 报告 |
-| 工作日 15:10 | 中际专项日结 | `research/focus/300308/YYYYMMDD.md` |
+| 工作日 15:10 | `HKRadar-FocusReview` 自动生成中际专项日结（3 秒分笔+资金流+L2 状态） | `research/focus/300308/review_YYYYMMDD.md` |
 | 每周五 15:30 | 5 只同类 + 全 A 抽样验证 | `research/focus/weekly/YYYYMMDD.md` |
 | 每月 | 数据/规则/模型版本审计 | 月度专项纪要 |
 
-**说明：** 11:35 与 15:10 的报告脚本、周五验证脚本尚未全部自动化；D0/D1 完成后逐个补齐，不等用户提醒。
+**说明：** 15:10 日结已自动化（`HKRadar-FocusReview`，2026-12-17 接入）；11:35 与周五验证脚本尚未全部自动化，继续逐个补齐，不等用户提醒。
 
 ## 5. 系统需要增加的东西
 
