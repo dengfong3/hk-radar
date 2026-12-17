@@ -3,7 +3,7 @@
 只做数据汇总与规则观察，不生成买卖建议、不改 PWA 阈值。
 数据：3 秒分笔 summary（腾讯）、6 只重点股、东财日度资金流、L2 本地归档状态。
 """
-import argparse, io, json, os, sys
+import argparse, io, json, os, sys, urllib.request
 from datetime import datetime, date
 
 BASE = r"E:\12-1-good\hk-radar-pwa"
@@ -12,6 +12,28 @@ FOCUS = [("300308", "中际旭创"), ("300620", "光库科技"), ("300502", "新
 FF_DIR = os.path.join(BASE, "research", "ext_data", "fundflow")
 OUT_DIR = os.path.join(BASE, "research", "focus", "300308")
 L2_FILE = r"D:\eastmoney\swc8\data\Stock\DealL2File\0_300308.dat"
+
+
+def fetch_indices():
+    """收盘后抓一次指数快照；失败返回空列表，报告明确写缺失，不补造。"""
+    out = []
+    try:
+        req = urllib.request.Request(
+            "https://qt.gtimg.cn/q=sh000001,sz399006,sh000688",
+            headers={"User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/"})
+        raw = urllib.request.urlopen(req, timeout=6).read().decode("gbk", "ignore")
+        for line in raw.split(";"):
+            if "=" not in line:
+                continue
+            code, val = line.strip().split("=", 1)
+            v = val.strip().strip('"').split("~")
+            if len(v) > 33:
+                out.append({"code": code.replace("v_", ""), "name": v[1],
+                            "price": float(v[3]), "prev": float(v[4]),
+                            "pct": float(v[32]), "time": v[30]})
+    except Exception:
+        return []
+    return out
 
 
 def load_json(path):
@@ -193,8 +215,27 @@ def main():
             lines.append("- 强势排序：%s；弱势排序：%s。" % (
                 "、".join("%s(%+.2f%%)" % (n, c) for _, n, c, _, _ in norm[:3]),
                 "、".join("%s(%+.2f%%)" % (n, c) for _, n, c, _, _ in norm[-2:])))
+            avg_chg = sum(c for _, _, c, _, _ in norm) / len(norm)
+            up_n = sum(1 for _, _, c, _, _ in norm if c > 0)
+            lines.append("- CPO 同行环境：%d 只中上涨 %d 只、下跌 %d 只；平均涨跌 %+.2f%%。" % (
+                len(norm), up_n, len(norm) - up_n, avg_chg))
     else:
         lines.append("缺失。")
+
+    lines.append("")
+    lines.append("### 市场环境（15:10 抓取指数快照；失败则写明缺失）")
+    lines.append("")
+    idx = fetch_indices()
+    if idx:
+        lines.append("| 指数 | 现价 | 涨跌 | 抓取时间 |")
+        lines.append("|---|---:|---:|---|")
+        for x in idx:
+            lines.append("| %s | %.2f | %+.2f%% | %s |" % (
+                x["name"], x["price"], x["pct"], x["time"]))
+        lines.append("")
+        lines.append("- 说明：指数为脚本运行时抓取；若与 15:00 收盘有差异，以收盘为准；不参与规则触发。")
+    else:
+        lines.append("- 指数快照抓取失败/无网络；本节缺市场指数，不补造。")
 
     lines.append("")
     lines.append("## 4. 日度资金流（最近一日 / 近5日）")
