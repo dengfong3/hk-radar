@@ -68,3 +68,7 @@ python -X utf8 scripts\ml\score_v2_candidates.py
 
 产物：`research/ml_v5/v2_target_score.json`。  
 此前 M1c/M2/M2b/M2c 报告与结果保持不变，作为本轮证据链。
+
+## 6. M3 集成结果（2026-12-17）
+
+M3a（base HGB + rank HGB）与 M3b（M2b 滚动校准 + base 全窗口）均未出现三折全过候选：M2b 滚动校准 top0.5 为 wf1 68.05%、wf2 71.69%、holdout 50.44%；base top0.5 为 54.73%、27.29%、79.49%；简单集成反而不如单模型。详细见 `docs/ML_v5_M3_ensemble_report.md`。当前仍**不部署**，下一步为 M3c/M4 与数据补齐。
