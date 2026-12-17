@@ -12,7 +12,7 @@ import re
 import subprocess
 import sys
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
@@ -37,6 +37,8 @@ EXPECTED_TASKS = [
     "HKRadar-FocusMidday",
     "HKRadar-FocusReview",
     "HKRadar-FocusWeekly",
+    "HKRadar-FocusPremarket",
+    "HKRadar-FocusAuction",
 ]
 
 checks: list[dict] = []
@@ -162,6 +164,37 @@ def check_focus(now: datetime, trading: bool) -> None:
         else:
             add("focus", "300308 专项报告", "ok",
                 f"{report.name} 已生成；午间={'有' if midday.exists() else '未生成'}；旧基线={'有' if legacy.exists() else '无'}", latest)
+
+
+def check_focus_aux(now: datetime, trading: bool) -> None:
+    """盘前/竞价文件：08:30 premarket、09:26 auction；同时检查上一交易日。"""
+    fdir = RESEARCH / "focus" / "300308"
+    day = now.strftime("%Y%m%d")
+    pre = fdir / f"{day}_premarket.md"
+    auc = fdir / f"{day}_auction.md"
+    prev = now.date() - timedelta(days=1)
+    while prev.weekday() >= 5:
+        prev -= timedelta(days=1)
+    pday = prev.strftime("%Y%m%d")
+    ppre = fdir / f"{pday}_premarket.md"
+    pauc = fdir / f"{pday}_auction.md"
+    mins = now.hour * 60 + now.minute
+    issues = []
+    if not pre.exists() and trading and mins >= 8 * 60 + 35:
+        issues.append("今日盘前缺失")
+    if not auc.exists() and trading and mins >= 9 * 60 + 31:
+        issues.append("今日竞价缺失")
+    if trading and not ppre.exists():
+        issues.append(f"上一交易日({pday})盘前缺失")
+    if trading and not pauc.exists():
+        issues.append(f"上一交易日({pday})竞价缺失")
+    if not issues:
+        add("focusaux", "盘前/竞价文件", "ok",
+            f"今日盘前={'有' if pre.exists() else '待生成'}；今日竞价={'有' if auc.exists() else '待生成'}；"
+            f"上一交易日({pday})盘前={'有' if ppre.exists() else '缺'}、竞价={'有' if pauc.exists() else '缺'}")
+    else:
+        add("focusaux", "盘前/竞价文件", "warn",
+            "；".join(issues) + "（检查 HKRadar-FocusPremarket 08:30 / HKRadar-FocusAuction 09:26）")
 
 
 def check_l2(now: datetime, trading: bool) -> None:
@@ -308,6 +341,7 @@ def main() -> int:
     check_tasks()
     check_ticks(now, trading)
     check_focus(now, trading)
+    check_focus_aux(now, trading)
     check_l2(now, trading)
     check_tdx(now)
     check_ext()
