@@ -1,0 +1,56 @@
+{
+  "version": "m0-v2-2026-12-17",
+  "status": "approved-by-user-2026-12-17",
+  "approved_scope": "可验证的 60%–70% 分层；跨 wf1/wf2/holdout 均达 gate；覆盖≥0.5%；T+1；扣 0.25% 成本；不达 gate 不部署；未来补齐 4 年 5 分钟/资金流/盘口后再提升精度",
+  "primary": {
+    "name": "tier_60_70",
+    "market": "A-share",
+    "t1_required": true,
+    "entry": "14:45 cut price (research proxy for 14:45–14:55 executable fill)",
+    "exit": "next trading day: +2% target / -1.5% stop / close; gap-aware; ambiguous bar -> stop (conservative)",
+    "cost_pct_round_trip": 0.25,
+    "win_definition": "net exit return > 0 after 0.25% round-trip cost",
+    "exclusions": [
+      "near-limit at cut (main 9.5%, ChiNext/STAR 19.5%, BSE 28.5%)",
+      "next-day one-word/high==low",
+      "missing/suspended next-day bar"
+    ],
+    "precision_min": 0.60,
+    "precision_target": "0.60-0.70",
+    "wilson_lower_min": 55.0,
+    "coverage_min": 0.005,
+    "sample_min": 100,
+    "max_drawdown_max_pct": 20.0,
+    "regimes_min": 3,
+    "folds_required": ["wf1", "wf2", "holdout"],
+    "all_folds_must_pass": true,
+    "note": "precision_min is a floor; point estimate above 70% is reported separately, not forced into 60–70 band. Gate requires every fold and overall coverage."
+  },
+  "tiers": {
+    "tier_60_70": "precision >= 60%, coverage >= 0.5%, Wilson lower >= 55%, n >= 100, cost 0.25%, maxDD <= 20%, all three folds",
+    "tier_50_60": "precision 50%–60%; observation only, not a trade signal",
+    "tier_below_50": "no statistical edge; observation only"
+  },
+  "legacy_90": {
+    "version": "m0-2026-12-16",
+    "status": "superseded-by-user-2026-12-17",
+    "precision_min": 0.90,
+    "wilson_lower_min": 85.0,
+    "coverage_min": 0.05,
+    "sample_min": 100,
+    "regimes_min": 3,
+    "max_drawdown_max_pct": 20.0,
+    "reason": "M2/M2b/M2c could not reach 90% across folds and micro coverage; user lowered target to 60–70% tier and deferred precision uplift until more data."
+  },
+  "thresholds": [0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95],
+  "gate": {
+    "rule": "pass iff for each fold: n>=sample_min AND coverage>=coverage_min AND winNet>=precision_min AND wilson_lower>=wilson_lower_min; and no fold has maxDD worse than -max_drawdown_max_pct AND distinct regimes>=regimes_min",
+    "note": "M3 must test a candidate on all folds; holdout-only tuning is forbidden. No model replacement until gate passes."
+  },
+  "change_control": {
+    "no_threshold_tuning_on_test": true,
+    "no_model_deploy_without_gate": true,
+    "refresh_cadence": "weekly scorecard; candidate only after M3 evidence fusion",
+    "future_data_plan": "4 years 5-minute, market-wide fund flow/order flow, real executable fills; target precision can then be raised again"
+  }
+}
