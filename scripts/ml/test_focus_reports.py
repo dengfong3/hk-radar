@@ -76,6 +76,12 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("205917.60", mod)
         self.assertIn("163018.10", mod)
         self.assertIn("171598.0", mod)
+        self.assertIn("457.99", mod)
+        self.assertIn("549.59", mod)
+        self.assertIn("435.09", mod)
+        self.assertIn("历史成本", mod)
+        self.assertIn("不作考核", mod)
+        self.assertIn("考核基准", mod)
 
 
 if __name__ == "__main__":

@@ -266,12 +266,34 @@ def check_ext() -> None:
     meta = load_json(RESEARCH / "ext_data" / "download_meta.json") or {}
     ff = meta.get("fundflow") or {}
     lhb = meta.get("lhb") or {}
-    ff_codes = int(ff.get("codes") or 0)
-    lhb_n = int(lhb.get("count") or 0)
-    if ff_codes < 100:
-        add("ext_fflow", "资金流数据", "warn", f"仅 {ff_codes} 只（全 A 资金流尚未补齐）；上次运行 {meta.get('at', '?')}")
+    # 2026-12-17: download_meta 只记录“最近一次运行”的 codes（上次中断时=6），
+    # 但 fundflow/ 目录已有 451 个股票文件。健康检查以磁盘实际文件为准，
+    # 同时单独检查重点 5 只是否覆盖，避免再把“6 只”误报给用户。
+    ff_dir = RESEARCH / "ext_data" / "fundflow"
+    ff_files = sorted(ff_dir.glob("*.json")) if ff_dir.exists() else []
+    ff_codes = len(ff_files)
+    ff_rows = 0
+    for p in ff_files:
+        try:
+            obj = json.loads(p.read_text(encoding="utf-8"))
+            ff_rows += len(obj.get("rows") or [])
+        except Exception:
+            continue
+    focus_ff = ["sz300308", "sz300620", "sz300502", "sz300394", "sh600183"]
+    focus_missing = [c for c in focus_ff if not (ff_dir / f"{c}.json").exists()]
+    tdx_meta = load_json(RESEARCH / "tdx_5m_meta.json") or {}
+    all_stocks = int(tdx_meta.get("stocks_parsed") or 0) or 5581
+    cov = (100.0 * ff_codes / all_stocks) if all_stocks else 0.0
+    if focus_missing:
+        add("ext_fflow", "资金流数据", "warn",
+            f"重点资金流缺失 {len(focus_missing)} 只：{'、'.join(focus_missing)}；全 A {ff_codes}/{all_stocks}（{cov:.1f}%），{ff_rows} 行")
+    elif ff_codes >= all_stocks * 0.9:
+        add("ext_fflow", "资金流数据", "ok",
+            f"重点 {len(focus_ff)} 只全覆盖；全 A {ff_codes}/{all_stocks}，{ff_rows} 行；meta 记录 {meta.get('at', '?')}")
     else:
-        add("ext_fflow", "资金流数据", "ok", f"{ff_codes} 只，{ff.get('rows')} 行；运行时 {meta.get('at', '?')}")
+        add("ext_fflow", "资金流数据", "warn",
+            f"重点 {len(focus_ff)} 只全覆盖；全 A 仅 {ff_codes}/{all_stocks}（{cov:.1f}%），{ff_rows} 行（尚未补齐；meta 运行 {meta.get('at', '?')}）")
+    lhb_n = int(lhb.get("count") or 0)
     if lhb_n > 1000:
         add("ext_lhb", "龙虎榜历史", "ok", f"{lhb_n} 行 / {lhb.get('start', '?')}–{lhb.get('end', '?')}")
     else:
