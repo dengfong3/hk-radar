@@ -128,6 +128,19 @@ def check_focus(now: datetime, trading: bool) -> None:
     files = sorted(fdir.glob("*.md")) if fdir.exists() else []
     latest = files[-1].name if files else "无"
     if not report.exists():
+        # 早盘 08:25 时今天的 15:10 复盘尚未生成是正常状态；应检查最近一份收盘终稿是否已存在，
+        # 而不是把“今日未生成”误报成专项报告异常。
+        prev = [f for f in files if f.name.startswith("review_") and f.name < report.name]
+        prev_txt = ""
+        if prev:
+            try:
+                prev_txt = prev[-1].read_text(encoding="utf-8", errors="ignore")
+            except Exception:
+                prev_txt = ""
+        if prev and "非收盘终稿" not in prev_txt:
+            add("focus", "300308 专项报告", "ok",
+                f"今日 15:10 终稿待生成；最近收盘终稿 {prev[-1].name} 已存在；目录最新={latest}")
+            return
         live = trading and (now.hour, now.minute) >= (15, 20)
         add("focus", "300308 专项报告", "warn" if live else "info",
             f"今日 review_{day}.md 未生成；午间={'有' if midday.exists() else '无'}；目录最新={latest}")
