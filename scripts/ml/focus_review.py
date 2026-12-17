@@ -293,7 +293,7 @@ def main():
             else:
                 lines.append("- 今日记录未识别出明确买卖方向（或为观察类），不做有利率统计。")
         else:
-            lines.append("- 今日暂无弹窗记录（实际弹出一次后 PWA 自动记录；导出后本报告才可见）。")
+            lines.append("- 今日暂无弹窗记录（实际弹出一次后 PWA 自动记录；15:10 自动读取 Edge 本地台账或 Downloads 导出文件）。")
     else:
         lines.append("- 未同步弹窗台账：先在 PWA「弹窗结果台账」点「导出弹窗台账」，再运行 `scripts/ml/sync_alert_ledger.py`（15:10 任务会自动同步 Downloads 中最新的导出文件）；本报告不补造台账。")
     lines.append("")
