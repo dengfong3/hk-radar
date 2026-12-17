@@ -194,7 +194,7 @@ def check_focus_aux(now: datetime, trading: bool) -> None:
             f"上一交易日({pday})盘前={'有' if ppre.exists() else '缺'}、竞价={'有' if pauc.exists() else '缺'}")
     else:
         add("focusaux", "盘前/竞价文件", "warn",
-            "；".join(issues) + "（检查 HKRadar-FocusPremarket 08:30 / HKRadar-FocusAuction 09:26）")
+            "；".join(issues) + "（检查 HKRadar-FocusPremarket 08:20 / HKRadar-FocusAuction 09:26）")
 
 
 def check_l2(now: datetime, trading: bool) -> None:
