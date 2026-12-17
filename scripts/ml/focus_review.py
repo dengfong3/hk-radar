@@ -75,6 +75,64 @@ def main():
     lines.append("> 自动生成：%s；数据口径：腾讯 3 秒逐笔（盘中主动买卖/大单≥100万）、东财日度资金流、本地 L2 归档状态。" % now.strftime("%Y-%m-%d %H:%M"))
     lines.append("> 仅供研究复盘，不构成投资建议；不是买卖信号。")
     lines.append("")
+    # 盘前/竞价文件：08:30 premarket、09:26 auction 是否生成；并把关键位与实际收盘对照
+    pre_p = os.path.join(OUT_DIR, "%s_premarket.md" % today)
+    auc_p = os.path.join(OUT_DIR, "%s_auction.md" % today)
+    lines.append("## 0. 盘前/竞价文件")
+    lines.append("")
+    def _read(p):
+        try:
+            return io.open(p, encoding="utf-8", errors="ignore").read()
+        except Exception:
+            return ""
+    pre_t = _read(pre_p)
+    auc_t = _read(auc_p)
+    lines.append("- 盘前文件：%s（`%s`）" % ("有" if pre_t else "缺", os.path.basename(pre_p)))
+    lines.append("- 竞价文件：%s（`%s`）" % ("有" if auc_t else "缺", os.path.basename(auc_p)))
+    pre_levels = {}
+    for key, lab in (("压力1", "p1"), ("中轴", "mid"), ("支撑1", "s1")):
+        for ln in pre_t.splitlines():
+            if ln.strip().startswith("| " + key + " |"):
+                parts = [x.strip() for x in ln.strip().strip("|").split("|")]
+                if len(parts) >= 2:
+                    try:
+                        pre_levels[lab] = float(parts[1])
+                    except Exception:
+                        pass
+                break
+    if pre_levels:
+        lines.append("- 盘前关键位：压力1=%s / 中轴=%s / 支撑1=%s" % (
+            fmt_p(pre_levels.get("p1")), fmt_p(pre_levels.get("mid")), fmt_p(pre_levels.get("s1"))))
+    m300 = rows.get("300308") or {}
+    close_px = m300.get("price")
+    if pre_levels and close_px is not None:
+        try:
+            cp = float(close_px)
+            if "p1" in pre_levels and "s1" in pre_levels:
+                if cp > pre_levels["p1"]:
+                    where = "收在盘前压力1上方"
+                elif cp < pre_levels["s1"]:
+                    where = "收在盘前支撑1下方"
+                else:
+                    where = "收在盘前支撑1与压力1之间"
+                lines.append("- 实际收盘对照：%s（收盘 %s）" % (where, fmt_p(cp)))
+        except Exception:
+            pass
+    if auc_t:
+        gap = None
+        cls = ""
+        for ln in auc_t.splitlines():
+            if "| 缺口 |" in ln:
+                try:
+                    gap = ln.split("|")[2].strip()
+                except Exception:
+                    pass
+            if "竞价归类：" in ln:
+                cls = ln.replace("- 竞价归类：", "").strip()
+        lines.append("- 竞价摘要：缺口 %s；%s" % (gap or "缺", cls or "无归类"))
+    if not pre_t or not auc_t:
+        lines.append("- 缺口说明：盘前/竞价文件缺失时不做“盘前情景匹配”结论；不补造。")
+    lines.append("")
     lines.append("## 1. 今日快照")
     lines.append("")
     if rows:
