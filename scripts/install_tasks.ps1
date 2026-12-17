@@ -20,8 +20,9 @@ $tasks = @(
   @{ Name = "HKRadar-OpenPWA-Pre";   Task = "openPWA";       Time = "08:30"; Hours = 1;  Desc = "盘前自动打开 PWA（08:30–09:00 盘前分析）" },
   @{ Name = "HKRadar-Intraday";      Task = "intraday";      Time = "09:20"; Hours = 7;  Desc = "盘中采集：竞价/盘口/资金流" },
   @{ Name = "HKRadar-TicksAuto";     Task = "ticks";         Time = "09:20"; Hours = 7;  Desc = "全自选自动分笔监控（腾讯3秒分笔；不依赖东财页面）" },
-  @{ Name = "HKRadar-OpenPWA";       Task = "openPWA";       Time = "09:25"; Hours = 1;  Desc = "自动打开 PWA 页面（观察记录）" },
-  @{ Name = "HKRadar-OpenPWA-Pool";  Task = "openPWA";       Time = "14:45"; Hours = 1;  Desc = "自动打开 PWA 页面（14:35–15:05 观察池生成；收盘后补生成）" },
+@{ Name = "HKRadar-OpenPWA";       Task = "openPWA";       Time = "09:25"; Hours = 1;  Desc = "自动打开 PWA 页面（观察记录）" },
+@{ Name = "HKRadar-FocusMidday";   Task = "focusmidday";   Time = "11:35"; Hours = 1;  Desc = "CPO/300308 午间自动快照（3秒分笔+资金流）" },
+@{ Name = "HKRadar-OpenPWA-Pool";  Task = "openPWA";       Time = "14:45"; Hours = 1;  Desc = "自动打开 PWA 页面（14:35–15:05 观察池生成；收盘后补生成）" },
   @{ Name = "HKRadar-Announcements"; Task = "announcements"; Time = "18:30"; Hours = 1;  Desc = "公告采集：观察名单最近3天公告（巨潮公开接口）" },
 @{ Name = "HKRadar-L2Daily";       Task = "l2";            Time = "15:05"; Hours = 1;  Desc = "L2 归档/解析/特征/日报" },
 @{ Name = "HKRadar-FocusReview";   Task = "focusreview";   Time = "15:10"; Hours = 1;  Desc = "CPO/300308 每日自动复盘（3秒分笔+资金流+L2状态）" },
@@ -38,8 +39,9 @@ function Remove-TaskByName($name) {
 
 if ($Uninstall) {
   foreach ($t in $tasks) { Remove-TaskByName $t.Name }
-  Remove-TaskByName "HKRadar-Weekly"
-  Remove-TaskByName "HKRadar-WatchlistWatcher"
+Remove-TaskByName "HKRadar-Weekly"
+Remove-TaskByName "HKRadar-FocusWeekly"
+Remove-TaskByName "HKRadar-WatchlistWatcher"
   Write-Host "全部 HKRadar 任务已删除。"
   exit 0
 }
@@ -61,6 +63,11 @@ $actionW = New-ScheduledTaskAction -Execute $Pwsh -Argument ("-NoProfile -Execut
 $triggerW = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Friday -At "19:10"
 $settingsW = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2) -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName "HKRadar-Weekly" -Action $actionW -Trigger $triggerW -Settings $settingsW -Principal $principal -Description "每周五：补 7 天龙虎榜 + 备份 forward_data" -Force | Out-Null
+
+$actionFW = New-ScheduledTaskAction -Execute $Pwsh -Argument ("-NoProfile -ExecutionPolicy Bypass -File `"{0}`" -Task focusweekly" -f $Wrapper) -WorkingDirectory $Base
+$triggerFW = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Friday -At "15:30"
+$settingsFW = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1) -MultipleInstances IgnoreNew
+Register-ScheduledTask -TaskName "HKRadar-FocusWeekly" -Action $actionFW -Trigger $triggerFW -Settings $settingsFW -Principal $principal -Description "每周五：CPO/300308 周报复盘（3秒分笔+资金流）" -Force | Out-Null
 Write-Host "已创建 HKRadar-Weekly 每周五 19:10（7 天龙虎榜 + 备份）"
 
 # 常驻任务：登录时启动 PWA 自选导出监控，点“同步公告”后立即采集。

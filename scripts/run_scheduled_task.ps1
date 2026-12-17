@@ -1,6 +1,6 @@
 param(
   [Parameter(Mandatory = $true)]
-  [ValidateSet('intraday','ticks','l2','history','weekly','openEastmoney','openPWA','announcements','datahealth','focusreview')]
+  [ValidateSet('intraday','ticks','l2','history','weekly','openEastmoney','openPWA','announcements','datahealth','focusreview','focusmidday','focusweekly')]
   [string]$Task
 )
 
@@ -45,6 +45,12 @@ switch ($Task) {
   }
   "focusreview" {
     Invoke-Logged $Python @("scripts\ml\focus_review.py")
+  }
+  "focusmidday" {
+    Invoke-Logged $Python @("scripts\ml\focus_review.py", "--midday")
+  }
+  "focusweekly" {
+    Invoke-Logged $Python @("scripts\ml\focus_weekly.py")
   }
   "ticks" {
     Invoke-Logged $Python @("research\collect_ticks_auto.py", "--loop", "--until=15:05")
