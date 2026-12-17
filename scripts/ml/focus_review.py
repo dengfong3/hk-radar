@@ -66,6 +66,7 @@ def main():
     ap.add_argument("--ledger", default=os.path.join(BASE, "research", "forward_data", "alert_ledger", "ledger.json"),
                     help="PWA 弹窗台账导出文件（sync_alert_ledger.py 同步）")
     ap.add_argument("--midday", action="store_true", help="11:35 午间快照；输出 mid_YYYYMMDD.md")
+    ap.add_argument("--open", action="store_true", help="09:35 开盘快照；输出 open_YYYYMMDD.md")
     args = ap.parse_args()
     today = args.date or date.today().strftime("%Y%m%d")
     now = datetime.now()
@@ -91,7 +92,7 @@ def main():
         ok = False
 
     # CPO 重点股分笔
-    slot = "午间快照（11:35）" if args.midday else "每日复盘（15:10）"
+    slot = "开盘快照（09:35）" if args.open else ("午间快照（11:35）" if args.midday else "每日复盘（15:10）")
     lines.append("# 300308 中际旭创 + CPO 重点股 %s（%s）" % (slot, today))
     lines.append("")
     lines.append("> 自动生成：%s；数据口径：腾讯 3 秒逐笔（盘中主动买卖/大单≥100万）、东财日度资金流、本地 L2 归档状态。" % now.strftime("%Y-%m-%d %H:%M"))
@@ -426,12 +427,12 @@ def main():
         lines.append("- 重点观察：300308 相对 CPO 同类的大单净额与主动买占比是否延续；光库/新易盛/天孚/生益/华工的资金分化。")
     lines.append("")
 
-    fname = "mid_%s.md" % today if args.midday else "review_%s.md" % today
+    fname = "open_%s.md" % today if args.open else ("mid_%s.md" % today if args.midday else "review_%s.md" % today)
     out = os.path.join(OUT_DIR, fname)
     with io.open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines))
     # 最新指针：午间不覆盖 15:10 终稿指针
-    ptr = "latest_mid.md" if args.midday else "latest_review.md"
+    ptr = "latest_open.md" if args.open else ("latest_mid.md" if args.midday else "latest_review.md")
     with io.open(os.path.join(OUT_DIR, ptr), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines))
     print("saved", out, "complete", complete, "ok", ok)
