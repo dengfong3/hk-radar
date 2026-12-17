@@ -53,6 +53,23 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("gap =", txt)
         self.assertIn("不构成投资建议", txt)
 
+    def test_review_corrections_are_recorded(self):
+        txt = read(REVIEW)
+        self.assertIn("4737", txt)
+        self.assertIn("454.95", txt)
+        self.assertIn("09:25", txt)
+        self.assertNotIn("上午缺失", txt)
+
+    def test_focusopen_task_and_output_exist(self):
+        plan = read(os.path.join(BASE, "scripts", "ml", "focus_review.py"))
+        installer = read(os.path.join(BASE, "scripts", "install_tasks.ps1"))
+        wrapper = read(os.path.join(BASE, "scripts", "run_scheduled_task.ps1"))
+        self.assertIn("--open", plan)
+        self.assertIn("HKRadar-FocusOpen", installer)
+        self.assertIn("focusopen", wrapper)
+        self.assertIn("open_", plan)
+        self.assertIn("latest_open", plan)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

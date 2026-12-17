@@ -110,7 +110,10 @@
 | 时间 | 自动动作 | 输出 |
 |---|---|---|
 | 工作日 09:15 | 启动东财客户端（已有） | 客户端就绪 |
+| 工作日 08:20 | `HKRadar-FocusPremarket` 盘前基础稿（08:30 助手补消息面） | `research/focus/300308/YYYYMMDD_premarket.md` |
 | 工作日 09:20 | `HKRadar-TicksAuto` 自动分笔监控（已有） | 3 秒分笔/摘要 |
+| 工作日 09:26 | `HKRadar-FocusAuction` 竞价快照 | `research/focus/300308/auction_YYYYMMDD.md` |
+| 工作日 09:35 | `HKRadar-FocusOpen` 开盘快照（开盘区间/量能/同行/缺口） | `research/focus/300308/open_YYYYMMDD.md` |
 | 工作日 11:35 | `HKRadar-FocusMidday` 自动午间快照 | `research/focus/300308/mid_YYYYMMDD.md` |
 | 工作日 15:05 | 东财 L2 归档 + 解析（已有） | L2 报告 |
 | 工作日 15:08 | `HKRadar-FocusReview` 在 15:05 L2 后先出中际专项日结（3 秒分笔+资金流+L2 状态） | `research/focus/300308/review_YYYYMMDD.md` |
