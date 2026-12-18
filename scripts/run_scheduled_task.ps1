@@ -64,6 +64,7 @@ switch ($Task) {
   }
   "focusweekly" {
     Invoke-Logged $Python @("scripts\ml\focus_weekly.py")
+    Invoke-Logged $Python @("scripts\ml\alert_shadow_summary.py")
   }
   "ticks" {
     Invoke-Logged $Python @("research\collect_ticks_auto.py", "--loop", "--until=15:05")

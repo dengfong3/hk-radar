@@ -138,6 +138,14 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("alert_shadow_1218.py", wrapper)
         self.assertIn("focusreview", wrapper)
 
+    def test_shadow_summary_requires_five_days(self):
+        p = os.path.join(BASE, "scripts", "ml", "alert_shadow_summary.py")
+        txt = read(p)
+        wrapper = read(os.path.join(BASE, "scripts", "run_scheduled_task.ps1"))
+        self.assertIn("min_days_for_decision", txt)
+        self.assertIn("ready_for_decision", txt)
+        self.assertIn("alert_shadow_summary.py", wrapper)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
