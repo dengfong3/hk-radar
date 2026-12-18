@@ -99,6 +99,47 @@ def main():
     lines.append("> 自动生成：%s；数据口径：腾讯 3 秒逐笔（盘中主动买卖/大单≥100万）、东财日度资金流、本地 L2 归档状态。" % now.strftime("%Y-%m-%d %H:%M"))
     lines.append("> 仅供研究复盘，不构成投资建议；不是买卖信号。")
     lines.append("")
+    # 同花顺 MCP 快照作为独立交叉核验（REST 在本机曾 504，MCP 可用）。
+    lines.append("## 0.5 同花顺 MCP 快照交叉核验")
+    lines.append("")
+    try:
+        from hithink_mcp import HithinkMCP
+        _mcp_codes = "300308.SZ,300620.SZ,300502.SZ,300394.SZ,600183.SH,000988.SZ"
+        _snap = HithinkMCP(timeout=15).call_tool(
+            "get_a_share_prices_snapshot", {"thscodes": _mcp_codes}
+        )
+        _items = (_snap.get("data") or {}).get("item") or []
+        _by = {str(x.get("ticker")): x for x in _items}
+        if not _items:
+            lines.append("- MCP 返回空快照，无法交叉核验。")
+        else:
+            lines.append("| 代码 | MCP 最新 | MCP 涨跌 | 本地 3 秒价 | 价差 | 日高/低 |")
+            lines.append("|---|---:|---:|---:|---:|---|")
+            for _code in ("300308", "300620", "300502", "300394", "600183", "000988"):
+                _it = _by.get(_code)
+                if not _it:
+                    continue
+                _p = _it.get("last_price")
+                _lp = (rows.get(_code) or {}).get("price")
+                _diff = "—"
+                if _p is not None and _lp is not None:
+                    try:
+                        _diff = "%+.2f" % (float(_p) - float(_lp))
+                    except Exception:
+                        pass
+                _pct = _it.get("price_change_ratio_pct")
+                lines.append("| %s | %s | %s | %s | %s | %s / %s |" % (
+                    _code, fmt_p(_p),
+                    ("%+.2f%%" % float(_pct)) if _pct is not None else "—",
+                    fmt_p(_lp), _diff,
+                    fmt_p(_it.get("high_price")), fmt_p(_it.get("low_price")),
+                ))
+            lines.append("")
+            lines.append("- 用途：只做官方快照与本地 3 秒采集的交叉核验；若冲突，先以 MCP 快照校验，不改变交易规则。")
+    except Exception as _e:
+        lines.append("- MCP 交叉核验失败（%s: %s）；本次报告仍依据本地 3 秒/5 分钟数据。" % (
+            type(_e).__name__, str(_e)[:120]))
+    lines.append("")
     # 盘前/竞价文件：08:30 premarket、09:26 auction 是否生成；并把关键位与实际收盘对照
     pre_p = os.path.join(OUT_DIR, "%s_premarket.md" % today)
     auc_p = os.path.join(OUT_DIR, "%s_auction.md" % today)
