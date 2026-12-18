@@ -11,6 +11,7 @@ import json
 import os
 import sys
 import time
+import urllib.request
 
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FD = os.path.join(BASE, "research", "forward_data")
@@ -36,6 +37,29 @@ def read_auction(day):
             if o.get("type") == "auction" and o.get("stocks"):
                 return o
     return None
+
+
+def tencent_quote(code=FOCUS):
+    """09:26 的腾讯首笔/开盘核对；网络失败返回 None，不阻断竞价报告。"""
+    try:
+        req = urllib.request.Request(
+            "https://qt.gtimg.cn/q=" + code,
+            headers={"User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/"},
+        )
+        raw = urllib.request.urlopen(req, timeout=6).read().decode("gbk", "ignore")
+        v = raw.split("~")
+        if len(v) < 40:
+            return None
+        return {
+            "price": float(v[3]),
+            "prev": float(v[4]),
+            "open": float(v[5]),
+            "high": float(v[33]),
+            "low": float(v[34]),
+            "time": v[30],
+        }
+    except Exception:
+        return None
 
 
 def main():
@@ -108,6 +132,25 @@ def main():
             L.append("- 买盘前五：%s" % " / ".join("%s×%s" % (x.get("price"), x.get("vol")) for x in bids_pos[:5]))
         if asks_pos:
             L.append("- 卖盘前五：%s" % " / ".join("%s×%s" % (x.get("price"), x.get("vol")) for x in asks_pos[:5]))
+    tq = tencent_quote(FOCUS)
+    if tq:
+        L.append("")
+        L.append("### 1.1 腾讯 09:26 实盘核对")
+        L.append("")
+        L.append("| 项目 | 腾讯实时/首笔 | 时间 |")
+        L.append("|---|---:|---|")
+        L.append("| 现价 / 开盘 | %s / %s | %s |" % (tq.get("price"), tq.get("open"), tq.get("time")))
+        L.append("| 前收 / 日高 / 日低 | %s / %s / %s | %s |" % (
+            tq.get("prev"), tq.get("high"), tq.get("low"), tq.get("time")))
+        if f and f.get("price") is not None and tq.get("price") is not None:
+            d = (tq["price"] - f["price"]) / f["price"] * 100.0
+            if abs(d) >= 0.2:
+                L.append("")
+                L.append("> **数据差异提示**：PWA auction=%s，腾讯 09:26=%s（差 %+.2f%%）；以腾讯开盘/首笔为准，PWA 拍卖快照只作 09:25 参考，本差异记入数据异常。" % (
+                    f["price"], tq["price"], d))
+            else:
+                L.append("")
+                L.append("- 与 PWA auction 价差 %+.2f%%，在 0.2%% 容差内。" % d)
     L.append("")
     L.append("## 2. CPO 同行竞价")
     L.append("")

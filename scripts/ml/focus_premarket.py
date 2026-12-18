@@ -68,6 +68,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", default=dt.date.today().strftime("%Y%m%d"))
     ap.add_argument("--prev", default=None)
+    ap.add_argument("--force", action="store_true", help="允许覆盖已有盘前文件（仅手动重跑用）")
     args = ap.parse_args()
     day = args.date
     prev = args.prev or prev_day(day)
@@ -147,8 +148,8 @@ def main():
         L.append("| %s | %s | %s | %s%% | %s / %s |" % (
             code, name, s.get("price"), s.get("chgPct"), s.get("high"), s.get("low")))
     L.append("")
-    # 同花顺 MCP：估值 + 财务指标（只作基本面背景，不是买卖信号）
-    L.append("## 4.5 同花顺 MCP 基本面/估值（辅助）")
+    # 妙想 MCP：估值 + 财务指标（只作基本面背景，不是买卖信号）
+    L.append("## 4.5 妙想 MCP 基本面/估值（辅助）")
     L.append("")
     try:
         from hithink_mcp import HithinkMCP
@@ -223,6 +224,9 @@ def main():
     L.append("")
     os.makedirs(OUT, exist_ok=True)
     p = os.path.join(OUT, "%s_premarket.md" % day)
+    if os.path.exists(p) and not args.force:
+        print("premarket: existing, skip (use --force to overwrite)", p)
+        return 0
     with io.open(p, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(L))
     print("saved", p, "prev", prev, "snap", snap.get("t"))

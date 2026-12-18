@@ -108,6 +108,27 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("还差 **16,000 元**", txt)
         self.assertIn("缓冲 **26,900 元**", txt)
 
+    def test_auction_crosschecks_tencent_open(self):
+        p = os.path.join(BASE, "scripts", "ml", "focus_auction.py")
+        txt = read(p)
+        self.assertIn("def tencent_quote", txt)
+        self.assertIn("腾讯 09:26 实盘核对", txt)
+        self.assertIn("数据差异提示", txt)
+        self.assertIn("0.2", txt)
+
+    def test_premarket_refuses_late_overwrite_without_force(self):
+        p = os.path.join(BASE, "scripts", "ml", "focus_premarket.py")
+        txt = read(p)
+        self.assertIn("--force", txt)
+        self.assertIn("existing, skip", txt)
+        self.assertIn("妙想 MCP 基本面/估值", txt)
+
+    def test_mcp_label_uses_miaoxiang(self):
+        p = os.path.join(BASE, "scripts", "ml", "focus_review.py")
+        txt = read(p)
+        self.assertIn("妙想 MCP 快照交叉核验", txt)
+        self.assertNotIn("同花顺 MCP 快照交叉核验", txt)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

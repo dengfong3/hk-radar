@@ -99,8 +99,8 @@ def main():
     lines.append("> 自动生成：%s；数据口径：腾讯 3 秒逐笔（盘中主动买卖/大单≥100万）、东财日度资金流、本地 L2 归档状态。" % now.strftime("%Y-%m-%d %H:%M"))
     lines.append("> 仅供研究复盘，不构成投资建议；不是买卖信号。")
     lines.append("")
-    # 同花顺 MCP 快照作为独立交叉核验（REST 在本机曾 504，MCP 可用）。
-    lines.append("## 0.5 同花顺 MCP 快照交叉核验")
+    # 妙想 MCP 快照作为独立交叉核验（REST 在本机曾 504，MCP 可用）。
+    lines.append("## 0.5 妙想 MCP 快照交叉核验")
     lines.append("")
     try:
         from hithink_mcp import HithinkMCP
