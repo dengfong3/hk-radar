@@ -156,6 +156,12 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("shadowlive", wrapper)
         self.assertIn("HKRadar-ShadowLive", installer)
 
+    def test_focus_review_surfaces_shadow_live(self):
+        txt = read(os.path.join(BASE, "scripts", "ml", "focus_review.py"))
+        self.assertIn("影子规则（仅观察，不改生产弹窗）", txt)
+        self.assertIn("shadow_live.json", txt)
+        self.assertIn("不替代生产弹窗", txt)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

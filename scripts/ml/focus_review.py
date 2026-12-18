@@ -140,6 +140,45 @@ def main():
         lines.append("- MCP 交叉核验失败（%s: %s）；本次报告仍依据本地 3 秒/5 分钟数据。" % (
             type(_e).__name__, str(_e)[:120]))
     lines.append("")
+    # 0.6 影子规则：只展示，不参与生产弹窗或操作建议。
+    lines.append("## 0.6 影子规则（仅观察，不改生产弹窗）")
+    lines.append("")
+    _live_p = os.path.join(OUT_DIR, "%s_shadow_live.json" % today)
+    if os.path.exists(_live_p):
+        try:
+            _ld = load_json(_live_p)
+            _fh = _ld.get("first_high") or {}
+            _sh = _ld.get("second_high") or {}
+            _ft = _ld.get("fail_tick") or {}
+            lines.append("- 10:06 ShadowLive：**%s**；首高 %s @%s；次高 %s @%s；失败阈值 %s；触发 %s。" % (
+                _ld.get("status", "?"),
+                fmt_p(_fh.get("price")), _fh.get("time", "—"),
+                fmt_p(_sh.get("price")), _sh.get("time", "—"),
+                fmt_p(_ld.get("fail_threshold")),
+                ("%s @%s" % (fmt_p(_ft.get("price")), _ft.get("time", "—"))) if _ft else "—"))
+            if _ld.get("status") == "triggered":
+                lines.append("- 影子提示：**早盘二次冲高失败已确认**（仅影子层；不替代生产弹窗，不构成操作建议）。")
+            elif _ld.get("status") == "watching_failure":
+                lines.append("- 影子提示：二次冲高已完成，仍在观察失败确认。")
+            elif _ld.get("status") == "no_double_top":
+                lines.append("- 影子提示：两次高点价差超出 0.8%，今日不构成二次冲高模型。")
+            else:
+                lines.append("- 影子提示：两次冲高尚未完成，暂不判断。")
+        except Exception as _e:
+            lines.append("- ShadowLive 文件读取失败（%s）。" % str(_e)[:120])
+    else:
+        lines.append("- 10:06 ShadowLive 结果未生成（可能尚未到 10:30，或任务未运行）；不补造。")
+    _close_sh = os.path.join(OUT_DIR, "%s_alert_shadow.json" % today)
+    if os.path.exists(_close_sh):
+        try:
+            _cs = load_json(_close_sh)
+            _sm = _cs.get("summary") or {}
+            lines.append("- 15:08 影子汇总：原始提示 %s；建议抑制 %s；观察降级 %s；二次冲高失败日 %s。" % (
+                _sm.get("original_alerts", "—"), _sm.get("shadow_would_suppress", "—"),
+                _sm.get("shadow_observe", "—"), _sm.get("new_second_high_warning", "—")))
+        except Exception:
+            pass
+    lines.append("")
     # 盘前/竞价文件：08:30 premarket、09:26 auction 是否生成；并把关键位与实际收盘对照
     pre_p = os.path.join(OUT_DIR, "%s_premarket.md" % today)
     auc_p = os.path.join(OUT_DIR, "%s_auction.md" % today)
