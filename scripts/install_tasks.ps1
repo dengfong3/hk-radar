@@ -24,6 +24,7 @@ $tasks = @(
 @{ Name = "HKRadar-OpenPWA";       Task = "openPWA";       Time = "09:25"; Hours = 1;  Desc = "自动打开 PWA 页面（观察记录）" },
   @{ Name = "HKRadar-FocusAuction";  Task = "focusauction";  Time = "09:26"; Hours = 1;  Desc = "CPO/300308 09:25 竞价确认（读 auction 记录）" },
 @{ Name = "HKRadar-FocusOpen";     Task = "focusopen";     Time = "09:35"; Hours = 1;  Desc = "CPO/300308 09:35 开盘快照（盘前/竞价→开盘5分钟验证）" },
+@{ Name = "HKRadar-ShadowLive";    Task = "shadowlive";    Time = "10:06"; Hours = 1;  Desc = "影子规则实时观察：10:05 二次冲高失败（不弹窗、不改规则）" },
 @{ Name = "HKRadar-FocusMidday";   Task = "focusmidday";   Time = "11:35"; Hours = 1;  Desc = "CPO/300308 午间自动快照（3秒分笔+资金流）" },
 @{ Name = "HKRadar-OpenPWA-Pool";  Task = "openPWA";       Time = "14:45"; Hours = 1;  Desc = "自动打开 PWA 页面（14:35–15:05 观察池生成；收盘后补生成）" },
   @{ Name = "HKRadar-Announcements"; Task = "announcements"; Time = "18:30"; Hours = 1;  Desc = "公告采集：观察名单最近3天公告（巨潮公开接口）" },

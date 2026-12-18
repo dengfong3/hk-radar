@@ -146,6 +146,16 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("ready_for_decision", txt)
         self.assertIn("alert_shadow_summary.py", wrapper)
 
+    def test_live_shadow_is_shadow_only_and_wired(self):
+        p = os.path.join(BASE, "scripts", "ml", "alert_shadow_live.py")
+        txt = read(p)
+        wrapper = read(os.path.join(BASE, "scripts", "run_scheduled_task.ps1"))
+        installer = read(os.path.join(BASE, "scripts", "install_tasks.ps1"))
+        self.assertIn("Shadow only", txt)
+        self.assertIn("shadow_only", txt)
+        self.assertIn("shadowlive", wrapper)
+        self.assertIn("HKRadar-ShadowLive", installer)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
