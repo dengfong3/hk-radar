@@ -257,9 +257,10 @@ def main():
             lines.append("| %d | %s %s | %+.2f%% | %s | %.1f%% |" % (i, code, name, chg, fmt_money(bn), ab * 100))
         if len(norm) >= 2:
             lines.append("")
-            lines.append("- 强势排序：%s；弱势排序：%s。" % (
-                "、".join("%s(%+.2f%%)" % (n, c) for _, n, c, _, _ in norm[:3]),
-                "、".join("%s(%+.2f%%)" % (n, c) for _, n, c, _, _ in norm[-2:])))
+            by_chg = sorted(norm, key=lambda x: x[2], reverse=True)
+            lines.append("- 涨幅排序：%s；跌幅排序：%s。" % (
+                "、".join("%s(%+.2f%%)" % (n, c) for _, n, c, _, _ in by_chg[:3]),
+                "、".join("%s(%+.2f%%)" % (n, c) for _, n, c, _, _ in by_chg[-2:])))
             avg_chg = sum(c for _, _, c, _, _ in norm) / len(norm)
             up_n = sum(1 for _, _, c, _, _ in norm if c > 0)
             lines.append("- CPO 同行环境：%d 只中上涨 %d 只、下跌 %d 只；平均涨跌 %+.2f%%。" % (
