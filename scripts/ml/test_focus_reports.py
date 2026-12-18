@@ -129,6 +129,15 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("妙想 MCP 快照交叉核验", txt)
         self.assertNotIn("同花顺 MCP 快照交叉核验", txt)
 
+    def test_shadow_evaluator_is_daily_and_wired(self):
+        p = os.path.join(BASE, "scripts", "ml", "alert_shadow_1218.py")
+        shadow = read(p)
+        wrapper = read(os.path.join(BASE, "scripts", "run_scheduled_task.ps1"))
+        self.assertIn('"--date"', shadow)
+        self.assertIn("%s_alert_shadow.json", shadow)
+        self.assertIn("alert_shadow_1218.py", wrapper)
+        self.assertIn("focusreview", wrapper)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

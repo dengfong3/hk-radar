@@ -1,4 +1,4 @@
-﻿param(
+param(
   [Parameter(Mandatory = $true)]
   [ValidateSet('intraday','ticks','l2','history','weekly','openEastmoney','openPWA','announcements','datahealth','focusreview','focusmidday','focusweekly','focuspremarket','focusauction','focusopen')]
   [string]$Task
@@ -46,6 +46,7 @@ switch ($Task) {
   "focusreview" {
     Invoke-Logged $Python @("scripts\ml\sync_alert_ledger.py")
     Invoke-Logged $Python @("scripts\ml\focus_review.py")
+    Invoke-Logged $Python @("scripts\ml\alert_shadow_1218.py", "--date", (Get-Date -Format "yyyyMMdd"))
   }
   "focuspremarket" {
     Invoke-Logged $Python @("scripts\ml\focus_premarket.py")

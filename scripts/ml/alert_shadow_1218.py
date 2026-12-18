@@ -8,7 +8,7 @@ Rules tested:
   R2 low-point suppression: alert near day low (<0.5%) while 5m is up -> suppress.
   R3 pre-10:00 key-level key alerts are observation, not actionable.
 """
-import json, os, sys
+import argparse, json, os, sys
 
 ROOT = r"E:\12-1-good\hk-radar-pwa"
 DATE = "20261218"
@@ -37,6 +37,13 @@ def hhmm(t):
     return t[:5]
 
 def main():
+    global DATE, CODE
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--date", default=DATE, help="YYYYMMDD (default 20261218)")
+    ap.add_argument("--code", default=CODE)
+    args = ap.parse_args()
+    DATE = args.date
+    CODE = args.code
     ticks = load_ticks()
     if not ticks:
         print("no ticks")
@@ -72,8 +79,9 @@ def main():
                 break
         return best
     reviews = []
+    date_dash = "%s-%s-%s" % (DATE[:4], DATE[4:6], DATE[6:8])
     for e in entries:
-        if "2026-12-18" not in str(e.get("date", "")) or "300308" not in str(e.get("code", "")):
+        if date_dash not in str(e.get("date", "")) or CODE not in str(e.get("code", "")):
             continue
         tm = str(e.get("hhmm", "00:00:00"))[:8]
         price = float(e.get("price", 0))
@@ -120,7 +128,7 @@ def main():
             "new_second_high_warning": (fail[0] if fail else None),
         }
     }
-    op = os.path.join(ROOT, "research", "focus", "300308", "20261218_alert_shadow.json")
+    op = os.path.join(ROOT, "research", "focus", "300308", "%s_alert_shadow.json" % DATE)
     with open(op, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
     print(json.dumps(out, ensure_ascii=False, indent=1))
