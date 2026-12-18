@@ -16,9 +16,9 @@ $Downloads = "D:\Users\11341\Downloads"
 
 $tasks = @(
   @{ Name = "HKRadar-OpenEastmoney"; Task = "openEastmoney"; Time = "09:15"; Hours = 1;  Desc = "自动启动东方财富客户端" },
-  @{ Name = "HKRadar-DataHealth";    Task = "datahealth";    Time = "08:25"; Hours = 1;  Desc = "盘前数据/任务/报告体检（08:30 盘前分析前）" },
-  @{ Name = "HKRadar-OpenPWA-Pre";   Task = "openPWA";       Time = "08:30"; Hours = 1;  Desc = "盘前自动打开 PWA（08:30–09:00 盘前分析）" },
-  @{ Name = "HKRadar-FocusPremarket"; Task = "focuspremarket"; Time = "08:20"; Hours = 1; Desc = "CPO/300308 盘前基础稿（08:30 助手再补隔夜消息面，避免覆盖）" },
+  @{ Name = "HKRadar-DataHealth";    Task = "datahealth";    Time = "08:35"; Hours = 1;  Desc = "盘前数据/任务/报告体检（08:30 开机后，08:35 盘前分析前）" },
+  @{ Name = "HKRadar-OpenPWA-Pre";   Task = "openPWA";       Time = "08:33"; Hours = 1;  Desc = "盘前自动打开 PWA（08:33–09:00 盘前分析）" },
+  @{ Name = "HKRadar-FocusPremarket"; Task = "focuspremarket"; Time = "08:32"; Hours = 1; Desc = "CPO/300308 盘前基础稿（08:32；适配 08:30 开机，08:30 后助手再补隔夜消息面）" },
   @{ Name = "HKRadar-Intraday";      Task = "intraday";      Time = "09:20"; Hours = 7;  Desc = "盘中采集：竞价/盘口/资金流" },
   @{ Name = "HKRadar-TicksAuto";     Task = "ticks";         Time = "09:20"; Hours = 7;  Desc = "全自选自动分笔监控（腾讯3秒分笔；不依赖东财页面）" },
 @{ Name = "HKRadar-OpenPWA";       Task = "openPWA";       Time = "09:25"; Hours = 1;  Desc = "自动打开 PWA 页面（观察记录）" },

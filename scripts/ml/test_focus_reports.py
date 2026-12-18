@@ -162,6 +162,12 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("shadow_live.json", txt)
         self.assertIn("不替代生产弹窗", txt)
 
+    def test_monday_power_on_schedule_is_after_0830(self):
+        installer = read(os.path.join(BASE, "scripts", "install_tasks.ps1"))
+        self.assertIn('HKRadar-FocusPremarket"; Task = "focuspremarket"; Time = "08:32"', installer)
+        self.assertIn('HKRadar-OpenPWA-Pre";   Task = "openPWA";       Time = "08:33"', installer)
+        self.assertIn('HKRadar-DataHealth";    Task = "datahealth";    Time = "08:35"', installer)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
