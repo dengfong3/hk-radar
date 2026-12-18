@@ -59,6 +59,44 @@ def find_newest(downloads):
     return None, None
 
 
+def _out_score(entry):
+    """Count populated outcome fields; used to keep the richer record on merge."""
+    out = entry.get("out") if isinstance(entry, dict) else None
+    if not isinstance(out, dict):
+        return 0
+    return sum(1 for k in ("p5", "p15", "p30", "close", "nextOpen", "nextClose")
+               if out.get(k) is not None)
+
+
+def merge_entries(old, new):
+    """Merge ledger entries by id; never drop an existing entry on a shorter source.
+
+    The PWA keeps its ledger in browser localStorage; the sync job may see a
+    shorter snapshot (e.g. another tab's older state, or an Edge LevelDB copy
+    before the latest write was flushed). A merge is safer than replacing a
+    complete ledger with a shorter one. If both sides have the same entry, keep
+    the side with more populated outcome fields.
+    """
+    by_id = {}
+    order = []
+    for entries in (old or [], new or []):
+        for e in entries:
+            if not isinstance(e, dict) or not e.get("id"):
+                continue
+            eid = e["id"]
+            if eid not in by_id:
+                by_id[eid] = e
+                order.append(eid)
+                continue
+            prev = by_id[eid]
+            merged = dict(prev)
+            merged.update(e)
+            if _out_score(prev) > _out_score(e):
+                merged["out"] = prev.get("out")
+            by_id[eid] = merged
+    return [by_id[eid] for eid in order]
+
+
 def edge_profile():
     return os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "Edge", "User Data")
 
@@ -252,6 +290,28 @@ def main():
             "syncedAt": time.strftime("%Y-%m-%d %H:%M:%S"),
             "out": a.out,
         }
+    # Merge with the existing synced ledger so a shorter snapshot (e.g. a
+    # Downloads export taken earlier, or an Edge copy whose latest LevelDB
+    # write was not flushed) cannot erase records/outcomes we already have.
+    old_obj = None
+    if os.path.exists(a.out):
+        try:
+            with io.open(a.out, encoding="utf-8-sig") as f:
+                old_obj = json.load(f)
+        except Exception as e:
+            print("previous ledger unreadable; replacing:", e)
+    if isinstance(old_obj, dict) and isinstance(old_obj.get("entries"), list):
+        merged = merge_entries(old_obj.get("entries"), obj.get("entries") or [])
+        dropped = len(old_obj.get("entries") or []) + len(obj.get("entries") or []) - len(merged)
+        obj["entries"] = merged
+        obj["count"] = len(merged)
+        obj["note"] = (obj.get("note") or "") + ("；sync 合并旧台账，合并 %d 条（去重 %d）" % (len(merged), dropped))
+        meta["mergedFrom"] = len(old_obj.get("entries") or [])
+        meta["mergedCount"] = len(merged)
+        meta["count"] = len(merged)
+        with io.open(a.out, "w", encoding="utf-8") as f:
+            json.dump(obj, f, ensure_ascii=False, indent=1)
+        print("merged previous entries", len(old_obj.get("entries") or []), "->", len(merged))
     with io.open(os.path.join(os.path.dirname(a.out), "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)
     print("synced", meta["source"], "->", a.out, "entries", meta["count"], "exportedAt", meta["exportedAt"])
