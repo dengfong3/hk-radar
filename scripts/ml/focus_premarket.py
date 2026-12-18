@@ -147,6 +147,65 @@ def main():
         L.append("| %s | %s | %s | %s%% | %s / %s |" % (
             code, name, s.get("price"), s.get("chgPct"), s.get("high"), s.get("low")))
     L.append("")
+    # 同花顺 MCP：估值 + 财务指标（只作基本面背景，不是买卖信号）
+    L.append("## 4.5 同花顺 MCP 基本面/估值（辅助）")
+    L.append("")
+    try:
+        from hithink_mcp import HithinkMCP
+        mc = HithinkMCP(timeout=15)
+        _val = mc.call_tool(
+            "get_a_share_valuations_snapshot",
+            {"thscodes": "300308.SZ,300620.SZ,300502.SZ,300394.SZ,600183.SH,000988.SZ"},
+        )
+        _vitems = (_val.get("data") or {}).get("item") or []
+        _vby = {str(x.get("ticker")): x for x in _vitems}
+        if _vitems:
+            L.append("| 代码 | 名称 | PE(TTM) | PB(MRQ) | PS(TTM) |")
+            L.append("|---|---|---:|---:|---:|")
+            for _code in ("300308", "300620", "300502", "300394", "600183", "000988"):
+                _v = _vby.get(_code)
+                if not _v:
+                    continue
+                L.append("| %s | %s | %s | %s | %s |" % (
+                    _code, _v.get("name", ""),
+                    ("%.2f" % float(_v["pe_ttm"])) if _v.get("pe_ttm") is not None else "—",
+                    ("%.2f" % float(_v["pb_mrq"])) if _v.get("pb_mrq") is not None else "—",
+                    ("%.2f" % float(_v["ps_ttm"])) if _v.get("ps_ttm") is not None else "—",
+                ))
+        _year = int(day[:4])
+        _month = int(day[4:6])
+        _report = "%d-3" % (_year if _month >= 10 else _year - 1)
+        _fin = mc.call_tool(
+            "get_a_share_financials_indicators",
+            {"thscode": "300308.SZ", "report": _report},
+        )
+        _ab = {a.get("ability"): {i.get("index_id"): i.get("value")
+                                  for i in (a.get("indicators") or [])}
+               for a in ((_fin.get("data") or {}).get("abilities") or [])}
+        _g = _ab.get("growth", {})
+        _p = _ab.get("profitability", {})
+        _s = _ab.get("solvency", {})
+        if _g or _p:
+            def _f(v):
+                try:
+                    return "%.2f" % float(v)
+                except Exception:
+                    return "—"
+            L.append("")
+            L.append("- 300308 %s 财务指标（MCP）：营收同比 %s%%；归母净利同比 %s%%；"
+                     "加权 ROE %s%%；毛利率 %s%%；资产负债率 %s%%。" % (
+                         _report,
+                         _f(_g.get("calculate_operating_income_yoy_growth_ratio")),
+                         _f(_g.get("calculate_parent_holder_net_profit_yoy_growth_ratio")),
+                         _f(_p.get("index_weighted_avg_roe")),
+                         _f(_p.get("sale_gross_margin")),
+                         _f(_s.get("assets_debt_ratio")),
+                     ))
+        L.append("- 只作基本面/估值背景，不改变价格关键位、仓位规则或买卖条件；MCP 不提供美股/新闻。")
+    except Exception as _e:
+        L.append("- MCP 基本面/估值暂不可用（%s: %s）；不影响价格关键位与情景。" % (
+            type(_e).__name__, str(_e)[:100]))
+    L.append("")
     L.append("## 5. 数据缺口与待确认")
     L.append("")
     L.append("- 本文件只使用 `research/forward_data/%s.jsonl`；若前一交易日 PWA 未开盘采集，数据缺失。" % prev)
