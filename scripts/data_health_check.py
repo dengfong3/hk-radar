@@ -354,6 +354,35 @@ def check_pwa_version() -> None:
         add("pwa_version", "PWA 线上版本", "warn", f"本地={local}；线上检查失败：{e}")
 
 
+def check_mcp(now: datetime) -> None:
+    """同花顺数据：REST 在本机曾 504，但 MCP 路由可用；作为独立数据源体检。"""
+    try:
+        sys.path.insert(0, str(BASE / "scripts" / "ml"))
+        from hithink_mcp import HithinkMCP
+        codes = "300308.SZ,300620.SZ,300502.SZ,300394.SZ,600183.SH"
+        data = HithinkMCP(timeout=15).call_tool(
+            "get_a_share_prices_snapshot", {"thscodes": codes}
+        )
+        items = (data.get("data") or {}).get("item") or []
+        by = {x.get("ticker"): x for x in items}
+        zj = by.get("300308") or {}
+        if not items or not zj:
+            add("mcp", "同花顺 MCP 数据", "warn", "MCP 返回空快照")
+            return
+        ts = (data.get("data") or {}).get("timestamp")
+        when = datetime.fromtimestamp(ts / 1000).strftime("%H:%M:%S") if ts else "?"
+        add(
+            "mcp",
+            "同花顺 MCP 数据",
+            "ok",
+            f"{len(items)} 只快照成功；300308 {zj.get('last_price')} "
+            f"({float(zj.get('price_change_ratio_pct') or 0):+.2f}%)；快照 {when}",
+            {"codes": sorted(by), "timestamp": ts},
+        )
+    except Exception as e:
+        add("mcp", "同花顺 MCP 数据", "warn", f"不可用：{type(e).__name__}: {str(e)[:120]}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-live", action="store_true", help="跳过线上版本检查")
@@ -369,6 +398,7 @@ def main() -> int:
     check_ext()
     check_announcements(now, trading)
     check_ledger(now)
+    check_mcp(now)
     if not args.no_live:
         check_pwa_version()
 
