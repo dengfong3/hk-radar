@@ -112,11 +112,13 @@ class TestFocusReports(unittest.TestCase):
         from focus_account import account_lines
         txt = "\n".join(account_lines(448.0))
         self.assertIn("实际持仓", txt)
-        self.assertIn("424.2876", txt)
+        self.assertIn("454.99", txt)
         self.assertIn("447.58", txt)
-        self.assertIn("79,259", txt)
-        self.assertIn("5399.24", txt)
-        self.assertIn("168,859 元 / -1.60%", txt)
+        self.assertIn("445.22", txt)
+        self.assertIn("123,781", txt)
+        self.assertIn("10562.48", txt)
+        self.assertIn("100 股", txt)
+        self.assertIn("168,581 元 / -1.76%", txt)
         self.assertIn("可卖 / 锁定", txt)
         self.assertIn("不是当前实盘", txt)
 
