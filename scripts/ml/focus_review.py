@@ -165,6 +165,21 @@ def main():
                 lines.append("- 影子提示：两次高点价差超出 0.8%，今日不构成二次冲高模型。")
             else:
                 lines.append("- 影子提示：两次冲高尚未完成，暂不判断。")
+            _out_p = os.path.join(OUT_DIR, "%s_shadow_outcome.json" % today)
+            if os.path.exists(_out_p):
+                try:
+                    _od = load_json(_out_p)
+                    _cp = _od.get("checkpoints") or {}
+                    def _c(k):
+                        x = _cp.get(k) or {}
+                        return "%s @%s" % (fmt_p(x.get("price")), x.get("time", "—")) if x.get("price") is not None else "—"
+                    lines.append("- 影子结果跟踪（%s）：触发 %s @%s；+5m %s；+15m %s；+30m %s；+60m %s；最新 %s @%s；盘后最低 %s / 最高 %s。" % (
+                        _od.get("status", "?"), fmt_p(_od.get("trigger_price")), _od.get("trigger_time", "—"),
+                        _c("5m"), _c("15m"), _c("30m"), _c("60m"),
+                        fmt_p((_od.get("last") or {}).get("price")), (_od.get("last") or {}).get("time", "—"),
+                        fmt_p((_od.get("min_after") or {}).get("price")), fmt_p((_od.get("max_after") or {}).get("price"))))
+                except Exception as _e:
+                    lines.append("- 影子结果跟踪读取失败（%s）。" % str(_e)[:100])
         except Exception as _e:
             lines.append("- ShadowLive 文件读取失败（%s）。" % str(_e)[:120])
     else:
