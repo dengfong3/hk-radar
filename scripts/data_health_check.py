@@ -208,9 +208,27 @@ def check_l2(now: datetime, trading: bool) -> None:
     deals = list((latest / "DealL2File").glob("*.dat")) if (latest / "DealL2File").exists() else []
     ticks = list((latest / "TickData").glob("*.dat")) if (latest / "TickData").exists() else []
     has_focus = any(p.name == "0_300308.dat" for p in deals)
+    has_focus_tick = any(p.name == "0_300308.dat" for p in ticks)
     latest_dt = parse_dt(day)
     gap = (now - latest_dt).days if latest_dt else None
     l2f = RESEARCH / "forward_data" / "l2_features" / f"l2_features_{day}.jsonl"
+    snap = RESEARCH / "forward_data" / "l2_snapshot" / f"l2_snapshot_{day}.jsonl"
+    snap_focus = None
+    try:
+        if snap.exists():
+            for ln in snap.read_text(encoding="utf-8", errors="ignore").splitlines():
+                ln = ln.strip()
+                if not ln:
+                    continue
+                try:
+                    obj = json.loads(ln)
+                    if str(obj.get("code", "")).endswith("300308"):
+                        snap_focus = obj
+                        break
+                except Exception:
+                    continue
+    except Exception:
+        pass
     cutoffs = []
     try:
         if l2f.exists():
@@ -228,11 +246,16 @@ def check_l2(now: datetime, trading: bool) -> None:
     except Exception:
         pass
     last_cut = max(cutoffs) if cutoffs else "无"
-    # 15:05 已归档、15:10 已出复盘；此后仍缺 14:45 就不是“等待中”，而是缺口。
-    final_due = (now.strftime("%Y%m%d") != day) or (now.hour, now.minute) >= (15, 10)
+    # 15:05 归档、15:10 复盘后才把缺口当告警；盘前/盘中不因“昨日归档缺”提前报警。
+    final_due = (now.hour, now.minute) >= (15, 10)
     if not has_focus:
-        status = "warn"
-        suffix = "300308 DealL2 缺失（需盘中打开其 L2 页或自动采集）"
+        if has_focus_tick:
+            status = "warn" if final_due else "info"
+            snap_note = "；快照特征已生成（无方向）" if snap_focus else ""
+            suffix = "300308 逐笔成交缺失；逐笔快照 TickData 可用（仅价量、无方向）" + snap_note
+        else:
+            status = "warn" if final_due else "info"
+            suffix = "300308 逐笔成交/逐笔快照均缺（需盘中打开其 L2 页或自动采集）"
     elif last_cut >= "14:45":
         status = "ok"
         suffix = f"300308 L2 特征最新时点 {last_cut}"
@@ -242,7 +265,8 @@ def check_l2(now: datetime, trading: bool) -> None:
             suffix = f"300308 L2 仅盘中部分（特征最新 {last_cut}，缺 14:45）；检查 L2 页面是否持续到收盘"
         else:
             suffix = f"300308 L2 特征最新时点 {last_cut}；15:05 归档后复算"
-    detail = f"最新归档 {day}（距今 {gap} 天）：DealL2 {len(deals)} 只、TickData {len(ticks)} 只；{suffix}"
+    detail = (f"最新归档 {day}（距今 {gap} 天）：DealL2 {len(deals)} 只、TickData {len(ticks)} 只；"
+              f"300308 逐笔成交={'有' if has_focus else '无'}、逐笔快照={'有' if has_focus_tick else '无'}；{suffix}")
     add("l2", "本地 L2 归档", status, detail)
 
 

@@ -13,6 +13,7 @@ FOCUS = [("300308", "中际旭创"), ("300620", "光库科技"), ("300502", "新
 FF_DIR = os.path.join(BASE, "research", "ext_data", "fundflow")
 OUT_DIR = os.path.join(BASE, "research", "focus", "300308")
 L2_FILE = r"D:\eastmoney\swc8\data\Stock\DealL2File\0_300308.dat"
+TICK_FILE = r"D:\eastmoney\swc8\data\Stock\TickData\0_300308.dat"
 
 
 def fetch_indices():
@@ -383,7 +384,40 @@ def main():
         lines.append("")
         lines.append("- L2 口径只作盘口/大单结构证据，不单独构成买卖信号；与 3 秒分笔主动买卖、日度资金流交叉看。")
     else:
-        lines.append("- 今日 300308 的 L2 分时特征未生成。15:05 L2 任务应先归档并解析；15:10 复盘仍缺失时需检查本地 L2 是否在盘中打开过 300308 页面。")
+        snapf = os.path.join(BASE, "research", "forward_data", "l2_snapshot", "l2_snapshot_%s.jsonl" % today)
+        snaprow = None
+        if os.path.exists(snapf):
+            try:
+                with io.open(snapf, encoding="utf-8") as f:
+                    for ln in f:
+                        ln = ln.strip()
+                        if not ln:
+                            continue
+                        try:
+                            obj = json.loads(ln)
+                        except Exception:
+                            continue
+                        if str(obj.get("code", "")).endswith("300308"):
+                            snaprow = obj
+                            break
+            except Exception:
+                snaprow = None
+        if snaprow:
+            lines.append("| 时点 | 快照价 | 快照VWAP | 高 | 低 | 成交量 |")
+            lines.append("|---|---:|---:|---:|---:|---:|")
+            for cut, c in sorted((snaprow.get("cutoffs") or {}).items()):
+                lines.append("| %s%s | %.2f | %s | %.2f | %.2f | %s |" % (
+                    cut, "（截至 %s）" % c.get("asOf", "-") if c.get("stale") else "",
+                    float(c.get("price") or 0),
+                    ("%.2f" % float(c["vwap"])) if c.get("vwap") else "-",
+                    float(c.get("high") or 0), float(c.get("low") or 0),
+                    fmt_money(c.get("volume"))))
+            lines.append("")
+            lines.append("- 今日 300308 的 **DealL2 逐笔成交**未生成；以上为 **TickData 逐笔快照**兜底（仅价/量/标志，无主动买卖方向，不能算大单净额/主动买占比）。")
+            lines.append("- 逐笔快照共 %d 条，%s→%s；与 DealL2 逐笔成交口径不同，只作价格/量能参考。" % (
+                int(snaprow.get("records") or 0), snaprow.get("firstTime", "-"), snaprow.get("lastTime", "-")))
+        else:
+            lines.append("- 今日 300308 的 L2 分时特征未生成，且未找到可用的 TickData 快照兜底。15:05 L2 任务应先归档并解析；15:10 复盘仍缺失时需检查本地 L2 是否在盘中打开过 300308 页面。")
     lines.append("")
     lines.append("## 5b. 3 秒分笔 × L2 × VWAP 交叉证据")
     lines.append("")
@@ -493,12 +527,19 @@ def main():
     else:
         complete = False
     l2_arch = os.path.join(BASE, "research", "forward_data", "l2_raw", today, "DealL2File", "0_300308.dat")
-    l2_use = l2_arch if os.path.exists(l2_arch) else (L2_FILE if os.path.exists(L2_FILE) else "")
+    live_ok = (today == date.today().strftime("%Y%m%d"))
+    l2_use = l2_arch if os.path.exists(l2_arch) else (L2_FILE if live_ok and os.path.exists(L2_FILE) else "")
+    l2_tick_arch = os.path.join(BASE, "research", "forward_data", "l2_raw", today, "TickData", "0_300308.dat")
+    l2_tick_use = l2_tick_arch if os.path.exists(l2_tick_arch) else (TICK_FILE if live_ok and os.path.exists(TICK_FILE) else "")
     if l2_use:
         st = os.stat(l2_use)
         lines.append("- 300308 本地 L2：`%s`，%.1f MB，最后写入 %s。" % (l2_use, st.st_size / 1024 / 1024, datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M")))
+    elif l2_tick_use:
+        st = os.stat(l2_tick_use)
+        lines.append("- 300308 本地 L2：未发现 `DealL2File\\0_300308.dat`（逐笔成交）；但找到 TickData 逐笔快照 `%s`，%.1f MB，最后写入 %s（仅价量、无方向；见第 5 节兜底）。" % (
+            l2_tick_use, st.st_size / 1024 / 1024, datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M")))
     else:
-        lines.append("- 300308 本地 L2：未发现 `DealL2File\\0_300308.dat`（只在东财客户端打开过 L2 页面时才有）。")
+        lines.append("- 300308 本地 L2：逐笔成交与 TickData 逐笔快照均未发现（只在东财客户端打开过对应 L2 页面时才有）。")
     lines.append("- 日度资金流为最近收盘日；当日盘中资金以 3 秒分笔大单口径为准。")
     lines.append("- 数据缺口/异常需在 15:10 后复核；弹窗台账见第 6 节（未同步则注明未同步，不补造）。")
     lines.append("")
