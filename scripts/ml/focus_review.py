@@ -180,6 +180,18 @@ def main():
                         fmt_p((_od.get("min_after") or {}).get("price")), fmt_p((_od.get("max_after") or {}).get("price"))))
                 except Exception as _e:
                     lines.append("- 影子结果跟踪读取失败（%s）。" % str(_e)[:100])
+            _val_p = os.path.join(OUT_DIR, "shadow_validation_summary.json")
+            if os.path.exists(_val_p):
+                try:
+                    _vs = load_json(_val_p)
+                    lines.append("- 影子验证汇总（只观察）：实盘 %s 天、触发 %s 天、完成 %s 天、待完成 %s 天；30 分钟走弱 %s 天 / 收盘走弱 %s 天；需完成 %s 天才评估（当前%s）。" % (
+                        _vs.get("live_days", "—"), _vs.get("triggered_days", "—"),
+                        _vs.get("complete_days", "—"), _vs.get("pending_days", "—"),
+                        _vs.get("down_30m_days", "—"), _vs.get("down_close_days", "—"),
+                        _vs.get("min_days_for_decision", 5),
+                        "已达" if _vs.get("ready_for_decision") else "未达"))
+                except Exception:
+                    pass
         except Exception as _e:
             lines.append("- ShadowLive 文件读取失败（%s）。" % str(_e)[:120])
     else:

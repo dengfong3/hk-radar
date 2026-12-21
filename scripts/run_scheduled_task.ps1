@@ -46,6 +46,7 @@ switch ($Task) {
   "focusreview" {
     Invoke-Logged $Python @("scripts\ml\sync_alert_ledger.py")
     Invoke-Logged $Python @("scripts\ml\shadow_outcome.py")
+    Invoke-Logged $Python @("scripts\ml\shadow_validation.py")
     Invoke-Logged $Python @("scripts\ml\focus_review.py")
     Invoke-Logged $Python @("scripts\ml\plan_watch_300308.py")
     Invoke-Logged $Python @("scripts\ml\alert_shadow_1218.py", "--date", (Get-Date -Format "yyyyMMdd"))
@@ -59,6 +60,7 @@ switch ($Task) {
   "focusmidday" {
     Invoke-Logged $Python @("scripts\ml\sync_alert_ledger.py")
     Invoke-Logged $Python @("scripts\ml\shadow_outcome.py")
+    Invoke-Logged $Python @("scripts\ml\shadow_validation.py")
     Invoke-Logged $Python @("scripts\ml\focus_review.py", "--midday")
     Invoke-Logged $Python @("scripts\ml\plan_watch_300308.py")
   }
@@ -69,9 +71,11 @@ switch ($Task) {
   "shadowlive" {
     Invoke-Logged $Python @("scripts\ml\alert_shadow_live.py", "--loop", "--until=10:30:00")
     Invoke-Logged $Python @("scripts\ml\shadow_outcome.py")
+    Invoke-Logged $Python @("scripts\ml\shadow_validation.py")
   }
   "focusweekly" {
     Invoke-Logged $Python @("scripts\ml\focus_weekly.py")
+    Invoke-Logged $Python @("scripts\ml\shadow_validation.py")
     Invoke-Logged $Python @("scripts\ml\alert_shadow_summary.py")
   }
   "ticks" {
