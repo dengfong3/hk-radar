@@ -37,6 +37,76 @@ def load_account():
     return d
 
 
+def actual_lines(price, a):
+    """User-reported actual position on 2026-12-21, separate from the 12/17 plan basis.
+
+    The sale price is still pending; cash/equity stay explicitly pending until
+    the user confirms it. FIFO is assumed (the 100 shares bought this morning
+    are T+1 locked and cannot be the shares sold today).
+    """
+    ac = a.get("actual") or {}
+    if not ac:
+        return []
+    px = float(price)
+    shares = int(ac.get("shares", 200))
+    old_sh = int(ac.get("old_shares", 100))
+    new_sh = int(ac.get("new_shares", 100))
+    cost_old = float(ac.get("cost_old", 393.5876))
+    cost_new = float(ac.get("cost_new", 454.99))
+    cost_fifo = float(ac.get("cost_fifo", 424.2876))
+    total_cost = float(ac.get("total_cost", cost_fifo * shares))
+    locked = int(ac.get("new_locked_today", 100))
+    sale_price = ac.get("sale_price")
+    cash = ac.get("cash")
+    if cash is None and sale_price is not None:
+        cash = 80000.0 - 100.0 * cost_new + 100.0 * float(sale_price)
+    realized = ac.get("realized")
+    if realized is None and sale_price is not None:
+        realized = 100.0 * (float(sale_price) - cost_old)
+    floating = (px - cost_fifo) * shares
+    mkt = px * shares
+    pending = sale_price is None
+    L = ["## 实际持仓（2026-12-21 用户自述；卖出价%s）" % ("待确认" if pending else "已确认 %.2f" % float(sale_price)), ""]
+    if pending:
+        L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，10:32 后减 100 股；按 FIFO 卖出的是老仓。新买 100 股 T+1 锁定，今天不能卖。卖出价 P 尚未确认，现金/已实现/账户权益标“待确认”。")
+    else:
+        L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，10:32 后减 100 股，卖出价 %.2f 已确认；按 FIFO 卖出的是老仓。新买 100 股 T+1 锁定，今天不能卖。" % float(sale_price))
+    L.append("")
+    L.append("| 项目 | 数值 |")
+    L.append("|---|---:|")
+    L.append("| 当前总持仓 | **%d 股**（老仓 %d + 新仓 %d） |" % (shares, old_sh, new_sh))
+    L.append("| 今日可卖 / 锁定 | **%d 股 / %d 股**（新仓 100 锁定至 12/22） |" % (shares - locked, locked))
+    L.append("| FIFO 持仓成本 | **%.4f 元/股**（总成本 %s 元） |" % (cost_fifo, format(total_cost, ",.2f")))
+    L.append("| 老仓 / 新仓成本 | %.4f / %.2f |" % (cost_old, cost_new))
+    if sale_price is None:
+        L.append("| 卖出 100 股成交价 P | **待确认** |")
+    else:
+        L.append("| 卖出 100 股成交价 P | **%.2f 元/股** |" % float(sale_price))
+    if cash is None:
+        L.append("| 现金 | **待确认**（80,000 - 45,499 + 100P） |")
+    else:
+        L.append("| 现金 | **%s 元** |" % format(float(cash), ",.0f"))
+    if realized is None:
+        L.append("| 已实现盈亏（卖老仓 100 股） | **待确认**（100×(P-393.5876)） |")
+    else:
+        L.append("| 已实现盈亏（卖老仓 100 股） | **%+.2f 元** |" % float(realized))
+    L.append("| 当前价 / 剩余 200 股市值 | %.2f / **%s 元** |" % (px, format(mkt, ",.0f")))
+    L.append("| 剩余 200 股浮动盈亏（按 FIFO 成本） | **%+.2f 元**（老仓约 %+.2f；新仓约 %+.2f） |" % (
+        floating, old_sh * (px - cost_old), new_sh * (px - cost_new)))
+    if cash is None:
+        L.append("| 账户权益 / 较 12-17 基准 | **待确认**（现金未知） |")
+    else:
+        eq = mkt + float(cash)
+        base_eq = float(a["base_equity"])
+        L.append("| 账户权益 / 较 12-17 基准 | **%s 元 / %+.2f%%** |" % (
+            format(eq, ",.0f"), (eq / base_eq - 1.0) * 100.0 if base_eq else 0.0))
+    L.append("")
+    L.append("- 原计划是“200 股 + 80,000 现金”；实盘后仍是 200 股，但其中 100 股为今日新买、锁定至 12/22；成本由 393.5876 抬到 424.2876（FIFO），现金不再足额 80,000。上表的“全部可卖/现金 80,000/历史成本 393.5876”是 **12/17 基准记录**，不是当前实盘，风险判断以后文实际持仓为准。")
+    L.append("- 今日 450.50 已触发减 100；用户已减 100。若今日跌破 439.46/435.09，200 股方案下今日最多再卖 100 老仓，新买 100 无法当日卖出，隔夜风险更大；若按原计划风险口径降到总仓 100，还需再卖 100 老仓（剩 100 新仓锁定到明天）。")
+    L.append("- 不补仓、不追买、不自动下单；卖出价/成交时间以用户券商回报为准。")
+    return L
+
+
 def account_lines(price, title="考核基准与目标（股价主口径 + 账户参考）"):
     a = load_account()
     shares = int(a["shares"])
@@ -50,6 +120,9 @@ def account_lines(price, title="考核基准与目标（股价主口径 + 账户
     target_px = (target_eq - cash) / shares if shares else None
     stop_px = (stop_eq - cash) / shares if shares else None
     L = ["## " + title, ""]
+    if a.get("actual"):
+        L.append("> 下表为 **12/17 基准口径**（200 股 + 80,000 现金、历史成本 393.5876），不是当前实盘；当前实际持仓见后文“实际持仓”一节。")
+        L.append("")
     if price is None:
         L.append("- 现价缺失，账户浮盈与目标价暂不计算。")
         return L
@@ -63,7 +136,11 @@ def account_lines(price, title="考核基准与目标（股价主口径 + 账户
     unreal_pct = (px / cost - 1.0) * 100.0 if cost else 0.0
     L.append("| 项目 | 数值 |")
     L.append("|---|---:|")
-    L.append("| 300308 持仓 | **%d 股**（全部可卖） |" % shares)
+    actual = a.get("actual") or {}
+    if actual:
+        L.append("| 300308 持仓（基准口径） | **%d 股** |" % shares)
+    else:
+        L.append("| 300308 持仓 | **%d 股**（全部可卖） |" % shares)
     L.append("| **考核基准（12-17 收盘）** | **%.2f 元/股** |" % base_price)
     L.append("| **考核基准权益**（200 股 + 80,000 现金） | **%s 元** |" % format(float(a["base_equity"]), ",.0f"))
     L.append("| **主考核：股价 +20%%** | **%.2f 元/股** |" % target_price)
@@ -72,7 +149,10 @@ def account_lines(price, title="考核基准与目标（股价主口径 + 账户
         format(target_eq, ",.2f"), target_px, shares))
     L.append("| **账户参考 -5%% 硬线权益 / 需股价** | **%s 元 / %.2f** |" % (
         format(stop_eq, ",.2f"), stop_px))
-    L.append("| 可用现金 | **%s 元**（全部可用） |" % format(cash, ",.0f"))
+    if actual:
+        L.append("| 可用现金（基准口径） | **%s 元** |" % format(cash, ",.0f"))
+    else:
+        L.append("| 可用现金 | **%s 元**（全部可用） |" % format(cash, ",.0f"))
     L.append("| 当前价 / 持股市值 | %.2f / **%s 元** |" % (px, format(mkt, ",.0f")))
     L.append("| **本轮账户收益**（12-17 收盘起算） | **%+.2f%%** / 权益 **%s 元** |" % (
         perf_pct, format(equity, ",.0f")))
@@ -91,5 +171,9 @@ def account_lines(price, title="考核基准与目标（股价主口径 + 账户
         format(target_eq, ",.2f"), target_px,
         format(stop_eq, ",.2f"), stop_px))
     L.append("- 目标/止损价格固定按 12-17 基数，不随每日价格滚动重置；加仓后按总股数与剩余现金重算所需股价。")
+    L.append("- 历史成本/现金/全部可卖为 12/17 基准口径；如已发生实盘变动，以后文“实际持仓”为准。")
     L.append("- 数据来自用户确认的非交易口径；系统不自动下单。不构成投资建议。")
+    if a.get("actual"):
+        L.append("")
+    L.extend(actual_lines(price, a))
     return L

@@ -108,6 +108,18 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("还差 **16,000 元**", txt)
         self.assertIn("缓冲 **26,900 元**", txt)
 
+    def test_actual_position_section_uses_confirmed_user_trade(self):
+        from focus_account import account_lines
+        txt = "\n".join(account_lines(448.0))
+        self.assertIn("实际持仓", txt)
+        self.assertIn("424.2876", txt)
+        self.assertIn("447.58", txt)
+        self.assertIn("79,259", txt)
+        self.assertIn("5399.24", txt)
+        self.assertIn("168,859 元 / -1.60%", txt)
+        self.assertIn("可卖 / 锁定", txt)
+        self.assertIn("不是当前实盘", txt)
+
     def test_auction_crosschecks_tencent_open(self):
         p = os.path.join(BASE, "scripts", "ml", "focus_auction.py")
         txt = read(p)
