@@ -73,13 +73,15 @@ def actual_lines(price, a):
         sale_txt = "待确认"
     else:
         sale_txt = "已确认 %.2f" % float(sale_price)
+    first_time = sales[0].get("time", "10:43") if sales else "10:43"
+    last_time = sales[-1].get("time", "14:54") if sales else "14:54"
     L = ["## 实际持仓（2026-12-21 用户自述；卖出价%s）" % sale_txt, ""]
     if pending:
-        L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，10:32 后减 100 股；按 FIFO 卖出的是老仓。新买 100 股 T+1 锁定，今天不能卖。卖出价 P 尚未确认，现金/已实现/账户权益标“待确认”。")
+        L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，%s 后减 100 股；按 FIFO 卖出的是老仓。新买 100 股 T+1 锁定，今天不能卖。卖出价 P 尚未确认，现金/已实现/账户权益标“待确认”。" % first_time)
     elif sales and len(sales) > 1:
-        L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，10:32 后减 100 股（@%.2f），14:54 再减 100 股（@%.2f）；T+1 锁定今日新买 100 股，故两次卖出的都是老仓。当前剩 100 股今日新买，锁定至 12/22。" % (float(sales[0]["price"]), float(sales[-1]["price"])))
+        L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，%s 后减 100 股（@%.2f），%s 再减 100 股（@%.2f）；T+1 锁定今日新买 100 股，故两次卖出的都是老仓。当前剩 100 股今日新买，锁定至 12/22。" % (first_time, float(sales[0]["price"]), last_time, float(sales[-1]["price"])))
     else:
-        L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，10:32 后减 100 股，卖出价 %.2f 已确认；按 FIFO 卖出的是老仓。新买 100 股 T+1 锁定，今天不能卖。" % float(sale_price))
+        L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，%s 后减 100 股，卖出价 %.2f 已确认；按 FIFO 卖出的是老仓。新买 100 股 T+1 锁定，今天不能卖。" % (first_time, float(sale_price)))
     L.append("")
     L.append("| 项目 | 数值 |")
     L.append("|---|---:|")
