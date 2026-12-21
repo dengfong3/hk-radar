@@ -1,4 +1,4 @@
-﻿# 创建「股你唔到」每日/每周自动任务（当前用户，无需管理员）
+# 创建「股你唔到」每日/每周自动任务（当前用户，无需管理员）
 # 用法（PowerShell，普通权限）：
 #   powershell -ExecutionPolicy Bypass -File scripts\install_tasks.ps1
 # 卸载：
@@ -29,6 +29,7 @@ $tasks = @(
 @{ Name = "HKRadar-OpenPWA-Pool";  Task = "openPWA";       Time = "14:45"; Hours = 1;  Desc = "自动打开 PWA 页面（14:35–15:05 观察池生成；收盘后补生成）" },
   @{ Name = "HKRadar-Announcements"; Task = "announcements"; Time = "18:30"; Hours = 1;  Desc = "公告采集：观察名单最近3天公告（巨潮公开接口）" },
 @{ Name = "HKRadar-L2Daily";       Task = "l2";            Time = "15:05"; Hours = 1;  Desc = "L2 归档/解析/特征/日报" },
+@{ Name = "HKRadar-L2Watch";       Task = "l2watch";       Time = "09:15"; Hours = 6;  Desc = "300308 L2 实时缓存守护：每15秒复制，防临时缓存消失" },
 @{ Name = "HKRadar-FocusReview";   Task = "focusreview";   Time = "15:08"; Hours = 1;  Desc = "CPO/300308 每日自动复盘（15:05 L2后先出日结，15:15 汇报读取）" },
 @{ Name = "HKRadar-HistoryDaily";  Task = "history";       Time = "19:00"; Hours = 1;  Desc = "历史/收盘采集（19:00 后龙虎榜已发布；涨停/炸板/资金流）" }
 )

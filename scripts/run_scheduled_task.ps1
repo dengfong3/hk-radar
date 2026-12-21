@@ -1,6 +1,6 @@
 param(
   [Parameter(Mandatory = $true)]
-  [ValidateSet('intraday','ticks','l2','history','weekly','openEastmoney','openPWA','announcements','datahealth','focusreview','focusmidday','focusweekly','focuspremarket','focusauction','focusopen','shadowlive')]
+  [ValidateSet('intraday','ticks','l2','l2watch','history','weekly','openEastmoney','openPWA','announcements','datahealth','focusreview','focusmidday','focusweekly','focuspremarket','focusauction','focusopen','shadowlive')]
   [string]$Task
 )
 
@@ -83,6 +83,9 @@ switch ($Task) {
   }
   "l2" {
     Invoke-Logged $Python @("research\run_l2_daily.py")
+  }
+  "l2watch" {
+    Invoke-Logged $Python @("scripts\watch_l2_focus.py", "--until=15:05:30")
   }
   "history" {
     Invoke-Logged $Python @("research\collect_history_v4.py", "--days=2", "--lhb-retries=6", "--lhb-wait=60")

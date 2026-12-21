@@ -212,4 +212,5 @@
 - **计划监控进入复盘**：`focus_review.py` 新增 `0.7 计划监控`，读取 `plan_watch` 状态（450.50 连续 15 分钟、439.46、435.09）；午间/收盘自动显示触发历史与当前连续低于时长，仅观察、不自动下单。
 - **影子规则**：`alert_shadow_live.py` 10:06 自动检查 + 10:30/11:06 结果落盘；`shadow_validation.py` 累计 5–10 个交易日后才评估。12/21 首日 30m 达标、60m 未达，pending，不改生产规则。
 - **仍未解决（中期）**：L2 逐笔成交自动化仍依赖东财客户端页面；真正可靠的方案是 QMT/PTrade/Wind/iFinD 等 L2 API。当前用 3 秒分笔 + 5 分钟 + TickData 快照兜底，L2 缺失不阻塞价格与风控。
+- **L2 实时守护**：`scripts/watch_l2_focus.py` 每 15 秒把 `DealL2File/0_300308.dat`、`TickData/0_300308.dat` 复制到 `research/forward_data/l2_raw/YYYYMMDD/`，文件被客户端清理后保留最后归档；已注册工作日 09:15 的 `HKRadar-L2Watch`（15:05 结束）。它不能强制打开东财 L2 页面，但能避免“打开后缓存又被清掉”导致全天没有原始文件。
 - **回归**：`test_focus_reports.py` 18/18；PWA 业务代码本日未改；相关提交 `523bba0`、`7b7e59d`。
