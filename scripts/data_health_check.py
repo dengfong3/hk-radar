@@ -21,6 +21,8 @@ LOG_DIR = RESEARCH / "forward_data" / "logs"
 PWA_URL = "https://dengfong3.github.io/hk-radar/index.html"
 
 FOCUS_CODES = ["300308", "300620", "300502", "300394", "600183", "000988"]
+LIVE_DEAL_DIR = Path(r"D:\eastmoney\swc8\data\Stock\DealL2File")
+LIVE_TICK_DIR = Path(r"D:\eastmoney\swc8\data\Stock\TickData")
 EXPECTED_TASKS = [
     "HKRadar-OpenEastmoney",
     "HKRadar-DataHealth",
@@ -248,6 +250,24 @@ def check_l2(now: datetime, trading: bool) -> None:
     last_cut = max(cutoffs) if cutoffs else "无"
     # 15:05 归档、15:10 复盘后才把缺口当告警；盘前/盘中不因“昨日归档缺”提前报警。
     final_due = (now.hour, now.minute) >= (15, 10)
+    # 2026-12-21：区分“历史归档有”和“今日实际采集到”。只看最新归档会把 12/18 的
+    # TickData 当成今天有，盘中误报 INFO；今日 300308 未采集到任何 L2 时按 WARN 提醒。
+    today_day = now.strftime("%Y%m%d")
+    today_dir = root / today_day
+    today_deals = list((today_dir / "DealL2File").glob("*.dat")) if (today_dir / "DealL2File").exists() else []
+    today_ticks = list((today_dir / "TickData").glob("*.dat")) if (today_dir / "TickData").exists() else []
+    live_deal = LIVE_DEAL_DIR / "0_300308.dat"
+    live_tick = LIVE_TICK_DIR / "0_300308.dat"
+    today_deal = (live_deal.exists() and live_deal.stat().st_size > 0) or any(p.name == "0_300308.dat" for p in today_deals)
+    today_tick = (live_tick.exists() and live_tick.stat().st_size > 0) or any(p.name == "0_300308.dat" for p in today_ticks)
+    if not (today_deal or today_tick):
+        if final_due or (now.hour, now.minute) >= (9, 45):
+            status = "warn"
+        today_note = "；今日 300308 DealL2=无、TickData=无（客户端未打开 L2 或未归档）"
+    elif not today_deal:
+        today_note = "；今日 300308 DealL2=无、TickData=有（仅快照、无方向）"
+    else:
+        today_note = "；今日 300308 DealL2=有、TickData=%s" % ("有" if today_tick else "无")
     if not has_focus:
         if has_focus_tick:
             status = "warn" if final_due else "info"
@@ -265,8 +285,12 @@ def check_l2(now: datetime, trading: bool) -> None:
             suffix = f"300308 L2 仅盘中部分（特征最新 {last_cut}，缺 14:45）；检查 L2 页面是否持续到收盘"
         else:
             suffix = f"300308 L2 特征最新时点 {last_cut}；15:05 归档后复算"
+    # 上面的分支基于“最新归档”，若今日实际未采集到 300308 L2，必须覆盖为 WARN，
+    # 避免把 12/18 归档当成今天有（2026-12-21 修正）。
+    if not (today_deal or today_tick) and (final_due or (now.hour, now.minute) >= (9, 45)):
+        status = "warn"
     detail = (f"最新归档 {day}（距今 {gap} 天）：DealL2 {len(deals)} 只、TickData {len(ticks)} 只；"
-              f"300308 逐笔成交={'有' if has_focus else '无'}、逐笔快照={'有' if has_focus_tick else '无'}；{suffix}")
+              f"300308 逐笔成交={'有' if has_focus else '无'}、逐笔快照={'有' if has_focus_tick else '无'}；{suffix}{today_note}")
     add("l2", "本地 L2 归档", status, detail)
 
 

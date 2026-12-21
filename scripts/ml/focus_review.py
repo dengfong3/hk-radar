@@ -196,6 +196,23 @@ def main():
             lines.append("- ShadowLive 文件读取失败（%s）。" % str(_e)[:120])
     else:
         lines.append("- 10:06 ShadowLive 结果未生成（可能尚未到 10:30，或任务未运行）；不补造。")
+    # 0.7 计划监控：把 450.50 的 15 分钟触发/二次破位状态放进午间与收盘复盘。
+    _pl_p = os.path.join(OUT_DIR, "%s_plan_watch.json" % today)
+    if os.path.exists(_pl_p):
+        try:
+            _pl = load_json(_pl_p)
+            lines.append("## 0.7 计划监控（450.50 / 439.46 / 435.09，只观察）")
+            lines.append("")
+            _tr = _pl.get("triggers") or []
+            _tr_txt = "、".join(str(x) for x in _tr) if _tr else "无"
+            lines.append("- 状态 **%s**；现价 %s @%s；已触发：%s；当前连续低于 450.50：%s 秒（起点 %s）；区间最长低于：%s 秒。" % (
+                _pl.get("status", "?"), fmt_p(_pl.get("price")), _pl.get("lastTick", "—"),
+                _tr_txt, _pl.get("current_below_seconds", 0), _pl.get("current_below_start") or "—",
+                _pl.get("max_below_seconds", 0)))
+            lines.append("- 仅作计划状态回放，不自动下单；二次破位是否减老仓由用户确认。")
+            lines.append("")
+        except Exception as _e:
+            lines.append("- 计划监控读取失败（%s）。" % str(_e)[:100])
     _close_sh = os.path.join(OUT_DIR, "%s_alert_shadow.json" % today)
     if os.path.exists(_close_sh):
         try:
