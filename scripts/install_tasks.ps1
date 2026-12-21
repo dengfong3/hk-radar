@@ -1,4 +1,4 @@
-# 创建「股你唔到」每日/每周自动任务（当前用户，无需管理员）
+﻿# 创建「股你唔到」每日/每周自动任务（当前用户，无需管理员）
 # 用法（PowerShell，普通权限）：
 #   powershell -ExecutionPolicy Bypass -File scripts\install_tasks.ps1
 # 卸载：
@@ -25,8 +25,9 @@ $tasks = @(
   @{ Name = "HKRadar-FocusAuction";  Task = "focusauction";  Time = "09:26"; Hours = 1;  Desc = "CPO/300308 09:25 竞价确认（读 auction 记录）" },
 @{ Name = "HKRadar-FocusOpen";     Task = "focusopen";     Time = "09:35"; Hours = 1;  Desc = "CPO/300308 09:35 开盘快照（盘前/竞价→开盘5分钟验证）" },
 @{ Name = "HKRadar-ShadowLive";    Task = "shadowlive";    Time = "10:06"; Hours = 1;  Desc = "影子规则实时观察：10:05 二次冲高失败（不弹窗、不改规则）" },
-@{ Name = "HKRadar-FocusMidday";   Task = "focusmidday";   Time = "11:35"; Hours = 1;  Desc = "CPO/300308 午间自动快照（3秒分笔+资金流）" },
-@{ Name = "HKRadar-OpenPWA-Pool";  Task = "openPWA";       Time = "14:45"; Hours = 1;  Desc = "自动打开 PWA 页面（14:35–15:05 观察池生成；收盘后补生成）" },
+  @{ Name = "HKRadar-FocusMidday";   Task = "focusmidday";   Time = "11:35"; Hours = 1;  Desc = "CPO/300308 午间自动快照（3秒分笔+资金流）" },
+  @{ Name = "HKRadar-AfternoonWatch"; Task = "afternoonwatch"; Time = "13:00"; Hours = 2; Desc = "300308 午后关键位守护（450.50/439.46/435.09；只提醒不下单）" },
+  @{ Name = "HKRadar-OpenPWA-Pool";  Task = "openPWA";       Time = "14:45"; Hours = 1;  Desc = "自动打开 PWA 页面（14:35–15:05 观察池生成；收盘后补生成）" },
   @{ Name = "HKRadar-Announcements"; Task = "announcements"; Time = "18:30"; Hours = 1;  Desc = "公告采集：观察名单最近3天公告（巨潮公开接口）" },
 @{ Name = "HKRadar-L2Daily";       Task = "l2";            Time = "15:05"; Hours = 1;  Desc = "L2 归档/解析/特征/日报" },
 @{ Name = "HKRadar-L2Watch";       Task = "l2watch";       Time = "09:15"; Hours = 6;  Desc = "300308 L2 实时缓存守护：每15秒复制，防临时缓存消失" },
