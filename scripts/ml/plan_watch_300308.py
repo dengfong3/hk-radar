@@ -50,9 +50,15 @@ def analyze(rows, reduce_below=450.50, reduce_seconds=900, stop=435.09, weaken=4
     price = rows[-1]["price"]
     high = max(r["price"] for r in rows)
     low = min(r["price"] for r in rows)
-    # 当前连续在 450.50 下方的起点
+    # 当前连续在 450.50 下方的起点；相邻分笔间隔 > 180 秒视为断档（午休/停牌），
+    # 不能把 11:30→13:00 拼成连续（2026-12-21 修正）。
     cur_start = None
-    for r in reversed(rows):
+    for i in range(len(rows) - 1, -1, -1):
+        r = rows[i]
+        if cur_start is not None:
+            nxt = rows[i + 1]
+            if hms_seconds(nxt["time"]) - hms_seconds(r["time"]) > 180:
+                break
         if r["price"] < reduce_below:
             cur_start = r["time"]
         else:
@@ -64,6 +70,9 @@ def analyze(rows, reduce_below=450.50, reduce_seconds=900, stop=435.09, weaken=4
     start = None
     prev = None
     for r in rows:
+        if prev is not None and hms_seconds(r["time"]) - hms_seconds(prev) > 180:
+            start = None
+            prev = None
         if r["price"] < reduce_below:
             if start is None:
                 start = r["time"]
@@ -78,6 +87,9 @@ def analyze(rows, reduce_below=450.50, reduce_seconds=900, stop=435.09, weaken=4
     triggers = []
     if max_seconds >= reduce_seconds:
         triggers.append("reduce_100:below_450.50_for_%ds" % max_seconds)
+    # 午后重新连续低于 450.50 >=15 分钟：与上午 max 分开标记，供二次破位复核。
+    if cur_start and cur_start >= "13:00:00" and cur_seconds >= reduce_seconds:
+        triggers.append("afternoon_rebreak:below_450.50_for_%ds" % cur_seconds)
     if low <= stop:
         triggers.append("hard_stop:low_%.2f" % low)
     elif low <= weaken:
