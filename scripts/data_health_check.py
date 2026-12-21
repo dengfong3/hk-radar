@@ -263,7 +263,7 @@ def check_l2(now: datetime, trading: bool) -> None:
     if not (today_deal or today_tick):
         if final_due or (now.hour, now.minute) >= (9, 45):
             status = "warn"
-        today_note = "；今日 300308 DealL2=无、TickData=无（客户端未打开 L2 或未归档）"
+        today_note = "；今日 300308 DealL2=无、TickData=无（客户端 L2 缓存未落盘/已清理，或未归档；不等于用户未打开）"
     elif not today_deal:
         today_note = "；今日 300308 DealL2=无、TickData=有（仅快照、无方向）"
     else:
