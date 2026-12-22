@@ -218,6 +218,21 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn('HKRadar-OpenPWA-Pre";   Task = "openPWA";       Time = "08:33"', installer)
         self.assertIn('HKRadar-DataHealth";    Task = "datahealth";    Time = "08:35"', installer)
 
+    def test_plan_watch_prefers_today_forward_quotes(self):
+        """2026-12-22 事故：09:20 ticks_auto 是昨日分笔；计划监控必须优先读当日 forward 行情。"""
+        txt = read(os.path.join(BASE, "scripts", "ml", "plan_watch_300308.py"))
+        self.assertIn("load_forward_quotes", txt)
+        self.assertIn("forward_quotes", txt)
+        self.assertIn("ticks_auto 把昨日分笔贴今日日期", txt)
+        self.assertIn("source", txt)
+
+    def test_ticks_auto_guards_against_previous_day(self):
+        """2026-12-22 事故：09:20 backfill 返回上一交易日；日期不匹配时不得写入今日。"""
+        txt = read(os.path.join(BASE, "research", "collect_ticks_auto.py"))
+        self.assertIn("latest date={d} != today={today}", txt)
+        self.assertIn('now().strftime("%H:%M") >= "09:30"', txt)
+        self.assertIn("if s.date != today:", txt)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

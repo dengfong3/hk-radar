@@ -23,6 +23,9 @@ def hms_seconds(t):
 
 
 def load_ticks(date, code):
+    """旧数据源：ticks_auto。注意 09:20 抓取时腾讯 detail 仍返回上一交易日，
+    可能被贴成今日日期；仅在无 forward_data 实时 quote 时兜底，并优先排除
+    与目标日期不符的记录（2026-12-22 事故）。"""
     p = os.path.join(ROOT, "research", "forward_data", "ticks_auto", date, code + ".jsonl")
     rows = []
     if not os.path.exists(p):
@@ -34,6 +37,8 @@ def load_ticks(date, code):
                 continue
             try:
                 r = json.loads(line)
+                if str(r.get("date", "")) != str(date):
+                    continue
                 t = str(r.get("time", ""))
                 if len(t) < 8 or t < "09:30:00":
                     continue
@@ -42,6 +47,49 @@ def load_ticks(date, code):
                 continue
     rows.sort(key=lambda x: x["time"])
     return rows
+
+
+def load_forward_quotes(date, code):
+    """优先读取当日 forward_data/YYYYMMDD.jsonl 的 3 秒/15 秒 quote（真实当日行情）。
+    这是 2026-12-22 修复：ticks_auto 09:20 抓到的是昨日分笔并贴今日日期，
+    不能用于今日 450.50 连续计时；forward_data quote 写盘时间即真实时间。"""
+    p = os.path.join(ROOT, "research", "forward_data", date + ".jsonl")
+    rows = []
+    if not os.path.exists(p):
+        return rows
+    bare = str(code).replace("sh", "").replace("sz", "").replace("bj", "")
+    with open(p, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                d = json.loads(line)
+                if d.get("type") != "quote":
+                    continue
+                t = str(d.get("t", ""))
+                # t 形如 2026-12-22T09:30:12+08:00
+                hms = t[11:19] if len(t) >= 19 else ""
+                if len(hms) < 8 or hms < "09:30:00":
+                    continue
+                for s in d.get("stocks", []):
+                    sc = str(s.get("code", ""))
+                    if sc == code or sc.endswith(bare):
+                        px = float(s.get("price") or 0)
+                        if px > 0:
+                            rows.append({"time": hms, "price": px})
+            except Exception:
+                continue
+    # 同一秒可能多行，按时间排序去重
+    seen = set()
+    out = []
+    for r in sorted(rows, key=lambda x: x["time"]):
+        k = r["time"]
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(r)
+    return out
 
 
 def analyze(rows, reduce_below=450.50, reduce_seconds=900, stop=435.09, weaken=439.46):
@@ -119,9 +167,16 @@ def main():
     ap.add_argument("--code", default="300308")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
-    rows = load_ticks(args.date, args.code)
+    # 2026-12-22：优先用当日 forward_data quote（真实写入时间），
+    # 避免 09:20 ticks_auto 把昨日分笔贴今日日期造成假连续/假触发。
+    rows = load_forward_quotes(args.date, args.code)
+    source = "forward_quotes"
+    if not rows:
+        rows = load_ticks(args.date, args.code)
+        source = "ticks_auto"
     out = analyze(rows)
-    out.update({"date": args.date, "code": args.code, "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S")})
+    out.update({"date": args.date, "code": args.code, "source": source,
+                "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S")})
     op = os.path.join(ROOT, "research", "focus", "300308", "%s_plan_watch.json" % args.date)
     os.makedirs(os.path.dirname(op), exist_ok=True)
     with open(op, "w", encoding="utf-8") as f:
