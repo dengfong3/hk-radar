@@ -9,6 +9,7 @@ it never trades.
 import io
 import json
 import os
+from datetime import date
 
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ACCOUNT_FILE = os.path.join(BASE, "research", "focus", "300308", "account.json")
@@ -38,11 +39,11 @@ def load_account():
 
 
 def actual_lines(price, a):
-    """User-reported actual position on 2026-12-21, separate from the 12/17 plan basis.
+    """User-reported actual position (from 2026-12-21), separate from the 12/17 plan basis.
 
-    The sale price is still pending; cash/equity stay explicitly pending until
-    the user confirms it. FIFO is assumed (the 100 shares bought this morning
-    are T+1 locked and cannot be the shares sold today).
+    FIFO is assumed: the 100 shares bought on 12/21 were T+1 locked that day,
+    so both sales were old shares. On a later date the remaining 100 new
+    shares are unlocked unless account.json was updated again today.
     """
     ac = a.get("actual") or {}
     if not ac:
@@ -55,7 +56,11 @@ def actual_lines(price, a):
     cost_new = float(ac.get("cost_new", 454.99))
     cost_fifo = float(ac.get("cost_fifo", 424.2876))
     total_cost = float(ac.get("total_cost", cost_fifo * shares))
-    locked = int(ac.get("new_locked_today", 100))
+    # T+1 lock only applies on the day account.json was last updated. On
+    # 2026-12-22 the 100 shares bought on 12/21 become sellable.
+    ac_date = str(ac.get("updated_at", ""))[:10]
+    today = date.today().isoformat()
+    locked = int(ac.get("new_locked_today", 100)) if ac_date == today else 0
     sale_price = ac.get("sale_price")
     sales = ac.get("sales") or []
     cash = ac.get("cash")
@@ -75,18 +80,25 @@ def actual_lines(price, a):
         sale_txt = "已确认 %.2f" % float(sale_price)
     first_time = sales[0].get("time", "10:43") if sales else "10:43"
     last_time = sales[-1].get("time", "14:54") if sales else "14:54"
-    L = ["## 实际持仓（2026-12-21 用户自述；卖出价%s）" % sale_txt, ""]
+    L = ["## 实际持仓（%s 用户自述；卖出价%s）" % (ac_date or "2026-12-21", sale_txt), ""]
     if pending:
         L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，%s 后减 100 股；按 FIFO 卖出的是老仓。新买 100 股 T+1 锁定，今天不能卖。卖出价 P 尚未确认，现金/已实现/账户权益标“待确认”。" % first_time)
     elif sales and len(sales) > 1:
-        L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，%s 后减 100 股（@%.2f），%s 再减 100 股（@%.2f）；T+1 锁定今日新买 100 股，故两次卖出的都是老仓。当前剩 100 股今日新买，锁定至 12/22。" % (first_time, float(sales[0]["price"]), last_time, float(sales[-1]["price"])))
+        if locked > 0:
+            L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，%s 后减 100 股（@%.2f），%s 再减 100 股（@%.2f）；T+1 锁定今日新买 100 股，故两次卖出的都是老仓。当前剩 100 股今日新买，锁定至 12/22。" % (first_time, float(sales[0]["price"]), last_time, float(sales[-1]["price"])))
+        else:
+            L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，%s 后减 100 股（@%.2f），%s 再减 100 股（@%.2f）；两次卖出的都是老仓。剩余 100 股为 12/21 新买，今日已 T+1 解锁，可卖。" % (first_time, float(sales[0]["price"]), last_time, float(sales[-1]["price"])))
     else:
         L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，%s 后减 100 股，卖出价 %.2f 已确认；按 FIFO 卖出的是老仓。新买 100 股 T+1 锁定，今天不能卖。" % (first_time, float(sale_price)))
     L.append("")
     L.append("| 项目 | 数值 |")
     L.append("|---|---:|")
     L.append("| 当前总持仓 | **%d 股**（老仓 %d + 新仓 %d） |" % (shares, old_sh, new_sh))
-    L.append("| 今日可卖 / 锁定 | **%d 股 / %d 股**（新仓 100 锁定至 12/22） |" % (shares - locked, locked))
+    if locked > 0:
+        lock_txt = "新仓 100 锁定至 12/22"
+    else:
+        lock_txt = "新仓 100 已解锁（T+1 可卖）"
+    L.append("| 今日可卖 / 锁定 | **%d 股 / %d 股**（%s） |" % (shares - locked, locked, lock_txt))
     L.append("| FIFO 持仓成本 | **%.4f 元/股**（总成本 %s 元） |" % (cost_fifo, format(total_cost, ",.2f")))
     L.append("| 老仓 / 新仓成本 | %.4f / %.2f |" % (cost_old, cost_new))
     if sales:
@@ -118,8 +130,12 @@ def actual_lines(price, a):
             format(eq, ",.0f"), (eq / base_eq - 1.0) * 100.0 if base_eq else 0.0))
     L.append("")
     if old_sh == 0 and shares == new_sh:
-        L.append("- 原计划是“200 股 + 80,000 现金”；今日两次按规则减仓后实际剩 **100 股**，全部为今日新买（成本 454.99、T+1 锁定至 12/22），现金 123,781。上表的“200 股/全部可卖/现金 80,000/历史成本 393.5876”是 **12/17 基准记录**，不是当前实盘，风险判断以后文实际持仓为准。")
-        L.append("- 今日已按“450.50 下方连续 15 分钟”规则两次减老仓：100 股 @447.58、100 股 @445.22；剩余 100 股今日不能卖，明日才可卖。若明日跌破 435.09 仍需按硬止损纪律处理；不补仓、不追买、不自动下单。")
+        if locked > 0:
+            L.append("- 原计划是“200 股 + 80,000 现金”；今日两次按规则减仓后实际剩 **100 股**，全部为今日新买（成本 454.99、T+1 锁定至 12/22），现金 123,781。上表的“200 股/全部可卖/现金 80,000/历史成本 393.5876”是 **12/17 基准记录**，不是当前实盘，风险判断以后文实际持仓为准。")
+            L.append("- 今日已按“450.50 下方连续 15 分钟”规则两次减老仓：100 股 @447.58、100 股 @445.22；剩余 100 股今日不能卖，明日才可卖。若明日跌破 435.09 仍需按硬止损纪律处理；不补仓、不追买、不自动下单。")
+        else:
+            L.append("- 原计划是“200 股 + 80,000 现金”；上一交易日（12/21）两次按规则减仓后实际剩 **100 股**（老仓 0），全部为 12/21 新买（成本 454.99，今日已 T+1 解锁），现金 123,781。上表的“200 股/全部可卖/现金 80,000/历史成本 393.5876”是 **12/17 基准记录**，不是当前实盘，风险判断以后文实际持仓为准。")
+            L.append("- 上一交易日（12/21）已按“450.50 下方连续 15 分钟”规则两次减老仓：100 股 @447.58、100 股 @445.22；今日剩余 **100 股全部可卖**。若跌破 435.09 按硬止损纪律处理；不补仓、不追买、不自动下单。")
     else:
         L.append("- 原计划是“200 股 + 80,000 现金”；实盘后仍是 200 股，但其中 100 股为今日新买、锁定至 12/22；成本由 393.5876 抬到 424.2876（FIFO），现金不再足额 80,000。上表的“全部可卖/现金 80,000/历史成本 393.5876”是 **12/17 基准记录**，不是当前实盘，风险判断以后文实际持仓为准。")
         L.append("- 今日 450.50 已触发减 100；用户已减 100。若今日跌破 439.46/435.09，200 股方案下今日最多再卖 100 老仓，新买 100 无法当日卖出，隔夜风险更大；若按原计划风险口径降到总仓 100，还需再卖 100 老仓（剩 100 新仓锁定到明天）。")

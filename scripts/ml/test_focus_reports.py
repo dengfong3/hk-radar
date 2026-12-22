@@ -122,6 +122,42 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("可卖 / 锁定", txt)
         self.assertIn("不是当前实盘", txt)
 
+    def test_t1_lock_expires_on_next_day(self):
+        """2026-12-21 new shares lock on 12/21; on 12/22 they are sellable."""
+        import json
+        import tempfile
+        import focus_account as fa
+
+        old_file = fa.ACCOUNT_FILE
+        fd, path = tempfile.mkstemp(suffix=".json")
+        os.close(fd)
+        try:
+            actual = {
+                "updated_at": "2026-12-21T14:54:00+08:00",
+                "shares": 100, "old_shares": 0, "new_shares": 100,
+                "new_locked_today": 100,
+                "cost_old": 393.5876, "cost_new": 454.99,
+                "cost_fifo": 454.99, "total_cost": 45499.0,
+                "sales": [
+                    {"shares": 100, "price": 447.58, "cost": 393.5876, "time": "10:43"},
+                    {"shares": 100, "price": 445.22, "cost": 393.5876, "time": "14:54"},
+                ],
+                "cash": 123781.0, "realized": 10562.48,
+            }
+            with io.open(path, "w", encoding="utf-8") as f:
+                json.dump({"actual": actual}, f, ensure_ascii=False)
+            fa.ACCOUNT_FILE = path
+            txt = "\n".join(fa.account_lines(448.0))
+            self.assertIn("今日可卖 / 锁定 | **100 股 / 0 股**", txt)
+            self.assertIn("已解锁", txt)
+            self.assertNotIn("今日可卖 / 锁定 | **0 股 / 100 股**", txt)
+        finally:
+            fa.ACCOUNT_FILE = old_file
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+
     def test_auction_crosschecks_tencent_open(self):
         p = os.path.join(BASE, "scripts", "ml", "focus_auction.py")
         txt = read(p)
