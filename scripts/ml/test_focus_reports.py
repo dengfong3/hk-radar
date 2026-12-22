@@ -115,11 +115,13 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("454.99", txt)
         self.assertIn("447.58", txt)
         self.assertIn("445.22", txt)
-        self.assertIn("123,781", txt)
-        self.assertIn("10562.48", txt)
-        self.assertIn("100 股", txt)
-        self.assertIn("168,581 元 / -1.76%", txt)
-        self.assertIn("可卖 / 锁定", txt)
+        self.assertIn("440.65", txt)
+        self.assertIn("167,846", txt)
+        self.assertIn("9128.48", txt)
+        self.assertIn("当前总持仓 | **0 股**", txt)
+        self.assertIn("100% 现金", txt)
+        self.assertIn("167,846 元 / -2.19%", txt)
+        self.assertIn("已清仓", txt)
         self.assertIn("不是当前实盘", txt)
 
     def test_t1_lock_expires_on_next_day(self):
@@ -251,6 +253,19 @@ class TestFocusReports(unittest.TestCase):
         ]
         for price, want in cases:
             self.assertEqual(classify(q(price), 441.0, 447.0, 435.09, 450.5)[0], want, "price=%s" % price)
+
+    def test_flat_account_after_third_sale(self):
+        """2026-12-22 10:28 清仓 100@440.65：账户应为 0 股、现金 167,846、已实现 9,128.48。"""
+        from focus_account import actual_lines
+
+        import json
+        acct = json.loads(read(os.path.join(BASE, "research", "focus", "300308", "account.json")))
+        self.assertEqual(acct["actual"]["shares"], 0)
+        txt = "\n".join(actual_lines(440.65, acct))
+        self.assertIn("当前总持仓 | **0 股**", txt)
+        self.assertIn("100% 现金", txt)
+        self.assertIn("167,846", txt)
+        self.assertIn("+9,128.48", txt)
 
 
 if __name__ == "__main__":
