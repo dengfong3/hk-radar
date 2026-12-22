@@ -233,6 +233,25 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn('now().strftime("%H:%M") >= "09:30"', txt)
         self.assertIn("if s.date != today:", txt)
 
+    def test_watch_levels_300308_boundaries(self):
+        """2026-12-22 用户未卖出场景：441 破位、447 反弹、435.09 硬止损与 450.50 上沿。"""
+        from watch_levels_300308 import classify
+
+        def q(price):
+            return {"price": price}
+
+        cases = [
+            (435.09, "ALERT_HARD_STOP"),
+            (441.0, "ALERT_BREAK_441"),
+            (440.99, "ALERT_BREAK_441"),
+            (447.0, "ALERT_REBOUND_447"),
+            (450.50, "ALERT_REBOUND_447"),
+            (450.51, "ABOVE_450_5"),
+            (444.70, "WATCH"),
+        ]
+        for price, want in cases:
+            self.assertEqual(classify(q(price), 441.0, 447.0, 435.09, 450.5)[0], want, "price=%s" % price)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
