@@ -109,10 +109,24 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("缓冲 **26,900 元**", txt)
 
     def test_actual_position_section_uses_confirmed_user_trade(self):
-        from focus_account import account_lines
-        txt = "\n".join(account_lines(448.0))
+        from focus_account import actual_lines
+        acct = {
+            "base_equity": 171598.0,
+            "actual": {
+                "updated_at": "2026-12-22T10:28:00+08:00",
+                "shares": 0, "old_shares": 0, "new_shares": 0, "new_locked_today": 0,
+                "cost_old": 393.5876, "cost_new": 454.99, "cost_fifo": 0.0, "total_cost": 0.0,
+                "sales": [
+                    {"shares": 100, "price": 447.58, "cost": 393.5876, "time": "10:43"},
+                    {"shares": 100, "price": 445.22, "cost": 393.5876, "time": "14:54"},
+                    {"shares": 100, "price": 440.65, "cost": 454.99, "time": "10:28"},
+                ],
+                "sale_price": 440.65,
+                "cash": 167846.0, "realized": 9128.48,
+            },
+        }
+        txt = "\n".join(actual_lines(448.0, acct))
         self.assertIn("实际持仓", txt)
-        self.assertIn("454.99", txt)
         self.assertIn("447.58", txt)
         self.assertIn("445.22", txt)
         self.assertIn("440.65", txt)
@@ -257,15 +271,55 @@ class TestFocusReports(unittest.TestCase):
     def test_flat_account_after_third_sale(self):
         """2026-12-22 10:28 清仓 100@440.65：账户应为 0 股、现金 167,846、已实现 9,128.48。"""
         from focus_account import actual_lines
-
-        import json
-        acct = json.loads(read(os.path.join(BASE, "research", "focus", "300308", "account.json")))
-        self.assertEqual(acct["actual"]["shares"], 0)
+        acct = {
+            "base_equity": 171598.0,
+            "actual": {
+                "updated_at": "2026-12-22T10:28:00+08:00",
+                "shares": 0, "old_shares": 0, "new_shares": 0, "new_locked_today": 0,
+                "cost_old": 393.5876, "cost_new": 454.99, "cost_fifo": 0.0, "total_cost": 0.0,
+                "sales": [
+                    {"shares": 100, "price": 447.58, "cost": 393.5876, "time": "10:43"},
+                    {"shares": 100, "price": 445.22, "cost": 393.5876, "time": "14:54"},
+                    {"shares": 100, "price": 440.65, "cost": 454.99, "time": "10:28"},
+                ],
+                "sale_price": 440.65,
+                "cash": 167846.0, "realized": 9128.48,
+            },
+        }
         txt = "\n".join(actual_lines(440.65, acct))
         self.assertIn("当前总持仓 | **0 股**", txt)
         self.assertIn("100% 现金", txt)
         self.assertIn("167,846", txt)
         self.assertIn("+9,128.48", txt)
+
+    def test_new_position_375_65_has_t1_and_new_stop_plan(self):
+        """2026-12-23 14:38 空仓后买入 100@375.65：新仓 T+1 锁定，370/365 新纪律。"""
+        from focus_account import actual_lines
+        from datetime import date
+        acct = {
+            "base_equity": 171598.0,
+            "actual": {
+                "updated_at": date.today().isoformat() + "T14:38:00+08:00",
+                "shares": 100, "old_shares": 0, "new_shares": 100, "new_locked_today": 100,
+                "cost_old": 393.5876, "cost_new": 375.65, "cost_fifo": 375.65, "total_cost": 37565.0,
+                "sales": [
+                    {"shares": 100, "price": 447.58, "cost": 393.5876, "time": "10:43"},
+                    {"shares": 100, "price": 445.22, "cost": 393.5876, "time": "14:54"},
+                    {"shares": 100, "price": 440.65, "cost": 454.99, "time": "10:28"},
+                ],
+                "buys": [{"shares": 100, "price": 375.65, "time": "14:38"}],
+                "cash": 130281.0, "realized": 9128.48,
+                "stop_plan": {"warn": 370.0, "hard": 365.0},
+            },
+        }
+        txt = "\n".join(actual_lines(375.83, acct))
+        self.assertIn("375.65", txt)
+        self.assertIn("当前总持仓 | **100 股**", txt)
+        self.assertIn("0 股 / 100 股", txt)
+        self.assertIn("130,281", txt)
+        self.assertIn("370.00", txt)
+        self.assertIn("365.00", txt)
+        self.assertIn("不再用于新仓", txt)
 
 
 if __name__ == "__main__":

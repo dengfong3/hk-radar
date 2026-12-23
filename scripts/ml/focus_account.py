@@ -63,6 +63,7 @@ def actual_lines(price, a):
     locked = int(ac.get("new_locked_today", 100)) if ac_date == today else 0
     sale_price = ac.get("sale_price")
     sales = ac.get("sales") or []
+    buys = ac.get("buys") or []
     cash = ac.get("cash")
     if cash is None and sale_price is not None:
         cash = 80000.0 - 100.0 * cost_new + 100.0 * float(sale_price)
@@ -85,6 +86,10 @@ def actual_lines(price, a):
         L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，%s 后减 100 股；按 FIFO 卖出的是老仓。新买 100 股 T+1 锁定，今天不能卖。卖出价 P 尚未确认，现金/已实现/账户权益标“待确认”。" % first_time)
     elif shares == 0:
         L.append("> 与上表 12/17 基准口径分开：12/22 10:28 用户确认卖出最后 100 股（12/21 新买）@440.65，**已清仓**；累计卖出 300 股（447.58 / 445.22 / 440.65）；现金 167,846 元；累计已实现 +9,128.48 元；当前 0 股、100% 现金。")
+    elif old_sh == 0 and shares == new_sh and buys:
+        b = buys[-1]
+        L.append("> 与上表 12/17 基准口径分开：用户在此前清仓后，%s %s 回报以 **%.2f 元买入 %d 股**（当前唯一持仓，今日 T+1 锁定，下一交易日可卖）；现金 %s 元；已实现累计 +%.2f 元。原计划“200 股 + 80,000 现金/成本 393.5876”仅是 12/17 基准记录，不是当前实盘；新仓以止盈止损纪律管理，不补仓、不自动下单。" % (
+            ac_date or "2026-12-23", b.get("time", ""), float(b.get("price", cost_new)), int(b.get("shares", shares)), format(float(cash or 0), ",.0f"), float(realized or 0)))
     elif sales and len(sales) > 1:
         if locked > 0:
             L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，%s 后减 100 股（@%.2f），%s 再减 100 股（@%.2f）；T+1 锁定今日新买 100 股，故两次卖出的都是老仓。当前剩 100 股今日新买，锁定至 12/22。" % (first_time, float(sales[0]["price"]), last_time, float(sales[-1]["price"])))
@@ -99,7 +104,7 @@ def actual_lines(price, a):
     if shares == 0:
         lock_txt = "已清仓"
     elif locked > 0:
-        lock_txt = "新仓 100 锁定至 12/22"
+        lock_txt = "新仓 %d 锁定（T+1，下一交易日可卖）" % locked
     else:
         lock_txt = "新仓 100 已解锁（T+1 可卖）"
     L.append("| 今日可卖 / 锁定 | **%d 股 / %d 股**（%s） |" % (shares - locked, locked, lock_txt))
@@ -136,6 +141,12 @@ def actual_lines(price, a):
     if shares == 0:
         L.append("- 已于 2026-12-22 10:28 按纪律清仓 100 股 @440.65；当前 **0 股、100% 现金（167,846 元）**。原计划“200 股 + 80,000 现金”和“成本 393.5876”仅是 12/17 基准记录，不是当前实盘。")
         L.append("- 10:52 已跌破 435.09 硬线，**取消回补**；空仓不接刀。只有重新站回 441/444 以上并止跌，才重新评估；不自动下单。")
+    elif buys and old_sh == 0 and shares == new_sh:
+        b = buys[-1]
+        sp = ac.get("stop_plan") or {}
+        L.append("- 新仓 %d 股、成本 %.2f（%s %s 成交回报）；今日 T+1 锁定、不可卖，下一交易日才可执行止损。新仓纪律：跌破 **%.2f** 为破位警示，**%.2f** 为硬止损参考；反弹 **380 / 388 / 395.49（VWAP）** 为减仓/落袋观察位；不补仓、不摊薄、不自动下单。" % (
+            int(b.get("shares", shares)), float(b.get("price", cost_new)), ac_date or "2026-12-23", b.get("time", ""), float(sp.get("warn", 370.0)), float(sp.get("hard", 365.0))))
+        L.append("- 原计划“450.50 下方连续 15 分钟减 100 / 439.46 / 435.09”已于 12/22 清仓后结束，不再用于新仓；新仓风控以 370/365 与 380/388/395.49 为准。")
     elif old_sh == 0 and shares == new_sh:
         if locked > 0:
             L.append("- 原计划是“200 股 + 80,000 现金”；今日两次按规则减仓后实际剩 **100 股**，全部为今日新买（成本 454.99、T+1 锁定至 12/22），现金 123,781。上表的“200 股/全部可卖/现金 80,000/历史成本 393.5876”是 **12/17 基准记录**，不是当前实盘，风险判断以后文实际持仓为准。")
