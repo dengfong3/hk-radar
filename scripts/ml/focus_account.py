@@ -145,9 +145,12 @@ def actual_lines(price, a):
     elif buys and old_sh == 0 and shares == new_sh:
         b = buys[-1]
         sp = ac.get("stop_plan") or {}
-        L.append("- 新仓 %d 股、成本 %.2f（%s %s 成交回报）；%s。新仓纪律：跌破 **%.2f** 为破位警示，**%.2f** 为硬止损参考；反弹 **380 / 388 / 395.49（VWAP）** 为减仓/落袋观察位；不补仓、不摊薄、不自动下单。" % (
-            int(b.get("shares", shares)), float(b.get("price", cost_new)), ac_date or "2026-12-23", b.get("time", ""), lock_note, float(sp.get("warn", 370.0)), float(sp.get("hard", 365.0))))
-        L.append("- 原计划“450.50 下方连续 15 分钟减 100 / 439.46 / 435.09”已于 12/22 清仓后结束，不再用于新仓；新仓风控以 370/365 与 380/388/395.49 为准。")
+        lv = ac.get("new_pos_levels") or {}
+        rebound = lv.get("rebound") or [375.83, 378.18, 381.47, 384.90]
+        reb_text = " / ".join("%.2f" % float(x) for x in rebound)
+        L.append("- 新仓 %d 股、成本 %.2f（%s %s 成交回报）；%s。新仓纪律：跌破 **%.2f** 为破位警示，**%.2f** 为硬止损参考；反弹 **%s** 为减仓/落袋观察位（当日关键位，以盘前/开盘报告为准）；不补仓、不摊薄、不自动下单。" % (
+            int(b.get("shares", shares)), float(b.get("price", cost_new)), ac_date or "2026-12-23", b.get("time", ""), lock_note, float(sp.get("warn", 370.0)), float(sp.get("hard", 365.0)), reb_text))
+        L.append("- 原计划“450.50 下方连续 15 分钟减 100 / 439.46 / 435.09”已于 12/22 清仓后结束，不再用于新仓；新仓风控以 %.2f/%.2f 与 %s 为准。" % (float(sp.get("warn", 370.0)), float(sp.get("hard", 365.0)), reb_text))
     elif old_sh == 0 and shares == new_sh:
         if locked > 0:
             L.append("- 原计划是“200 股 + 80,000 现金”；今日两次按规则减仓后实际剩 **100 股**，全部为今日新买（成本 454.99、T+1 锁定至 12/22），现金 123,781。上表的“200 股/全部可卖/现金 80,000/历史成本 393.5876”是 **12/17 基准记录**，不是当前实盘，风险判断以后文实际持仓为准。")
