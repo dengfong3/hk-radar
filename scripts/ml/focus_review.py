@@ -198,10 +198,20 @@ def main():
         lines.append("- 10:06 ShadowLive 结果未生成（可能尚未到 10:30，或任务未运行）；不补造。")
     # 0.7 计划监控：把 450.50 的 15 分钟触发/二次破位状态放进午间与收盘复盘。
     _pl_p = os.path.join(OUT_DIR, "%s_plan_watch.json" % today)
+    _newpos = False
+    try:
+        _ac = load_json(os.path.join(OUT_DIR, "account.json"))
+        _act = _ac.get("actual") or {}
+        _newpos = int(_act.get("old_shares", 0) or 0) == 0 and int(_act.get("shares", 0) or 0) > 0
+    except Exception:
+        _newpos = False
     if os.path.exists(_pl_p):
         try:
             _pl = load_json(_pl_p)
-            lines.append("## 0.7 计划监控（450.50 / 439.46 / 435.09，只观察）")
+            if _newpos:
+                lines.append("## 0.7 计划监控（旧计划 450.50 / 439.46 / 435.09，仅历史回放；不适用当前新仓）")
+            else:
+                lines.append("## 0.7 计划监控（450.50 / 439.46 / 435.09，只观察）")
             lines.append("")
             _tr = _pl.get("triggers") or []
             _tr_txt = "、".join(str(x) for x in _tr) if _tr else "无"
@@ -209,7 +219,10 @@ def main():
                 _pl.get("status", "?"), fmt_p(_pl.get("price")), _pl.get("lastTick", "—"),
                 _tr_txt, _pl.get("current_below_seconds", 0), _pl.get("current_below_start") or "—",
                 _pl.get("max_below_seconds", 0)))
-            lines.append("- 仅作计划状态回放，不自动下单；二次破位是否减老仓由用户确认。")
+            if _newpos:
+                lines.append("- 以上为旧计划（12/17 基准 200 股）回放；**当前实盘为 100 股新仓（成本 375.65），旧 435.09 不再用于新仓**，新仓按 370.00 破位警示、365.00 硬参考、反弹 375.83/378.18/381.47/384.90 管理；不自动下单，执行由用户决定。")
+            else:
+                lines.append("- 仅作计划状态回放，不自动下单；二次破位是否减老仓由用户确认。")
             lines.append("")
         except Exception as _e:
             lines.append("- 计划监控读取失败（%s）。" % str(_e)[:100])
