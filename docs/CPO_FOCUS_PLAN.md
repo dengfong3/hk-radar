@@ -113,17 +113,20 @@
 | 时间 | 自动动作 | 输出 |
 |---|---|---|
 | 工作日 09:15 | 启动东财客户端（已有） | 客户端就绪 |
-| 工作日 08:20 | `HKRadar-FocusPremarket` 盘前基础稿（08:30 助手补消息面） | `research/focus/300308/YYYYMMDD_premarket.md` |
+| 工作日 08:15 | `HKRadar-FocusPremarket` 盘前基础稿（08:25 前助手交付结论） | `research/focus/300308/YYYYMMDD_premarket.md` |
+| 工作日 08:18/08:20 | `HKRadar-DataHealth` 体检、`HKRadar-OpenPWA-Pre` 打开 PWA | 健康检查、PWA |
 | 工作日 09:20 | `HKRadar-TicksAuto` 自动分笔监控（已有） | 3 秒分笔/摘要 |
 | 工作日 09:26 | `HKRadar-FocusAuction` 竞价快照 | `research/focus/300308/auction_YYYYMMDD.md` |
 | 工作日 09:35 | `HKRadar-FocusOpen` 开盘快照（开盘区间/量能/同行/缺口） | `research/focus/300308/open_YYYYMMDD.md` |
+| 工作日 09:25–15:00 | `HKRadar-LevelWatch` 每 3 秒关键位守护（386.75/381.47/375.65/365/393/400/354.51/350；首次穿越+15 分钟确认；只提醒不下单） | `research/forward_data/logs/level_watch_YYYYMMDD.log` |
 | 工作日 11:35 | `HKRadar-FocusMidday` 自动午间快照 | `research/focus/300308/mid_YYYYMMDD.md` |
+| 工作日 15:00 | `HKRadar-CloseFlash` 收盘快报（15:02 前助手主动发） | `research/focus/300308/close_YYYYMMDD.md` |
 | 工作日 15:05 | 东财 L2 归档 + 解析（已有） | L2 报告 |
-| 工作日 15:08 | `HKRadar-FocusReview` 在 15:05 L2 后先出中际专项日结（3 秒分笔+资金流+L2 状态） | `research/focus/300308/review_YYYYMMDD.md` |
+| 工作日 15:12 | `HKRadar-FocusReview` 在 15:05 L2 后出中际专项日结（3 秒分笔+资金流+L2 状态） | `research/focus/300308/review_YYYYMMDD.md` |
 | 每周五 15:30 | `HKRadar-FocusWeekly` 自动周报（6 只重点股 + 资金流；全 A 验证另脚本） | `research/focus/weekly/week_YYYYMMDD.md` |
 | 每月 | 数据/规则/模型版本审计 | 月度专项纪要 |
 
-**说明：** 11:35 午间（`HKRadar-FocusMidday`）、15:10 日结（`HKRadar-FocusReview`）与周五 15:30 周报（`HKRadar-FocusWeekly`）均已自动化（2026-12-17 接入）；全 A 抽样验证仍由离线脚本/助手执行，继续补齐，不等用户提醒。
+**说明：** 11:35 午间（`HKRadar-FocusMidday`）、15:12 日结（`HKRadar-FocusReview`）与周五 15:30 周报（`HKRadar-FocusWeekly`）均已自动化；2026-12-29 效率整改后新增 15:00 `HKRadar-CloseFlash`、09:25–15:00 `HKRadar-LevelWatch`，盘前提前至 08:15、体检 08:18、PWA 08:20；全 A 抽样验证仍由离线脚本/助手执行，继续补齐，不等用户提醒。
 
 ## 5. 系统需要增加的东西
 
@@ -201,7 +204,7 @@
 | 账户参考 | 200 股 + 80,000 现金，基准权益 171,598；股价 549.59 时账户约 +10.68%；账户 +20%（205,917.60）需股价 629.59；账户 -5%（163,018.10）需股价 415.09 |
 | 历史频率（非预测） | 300308 454 日 444 个 10 日窗口中，≥+20% 15.1%，≥+37.5% 3.6%，≤-5% 28.4% |
 | 12/18 计划 | 不追高、不摊平；先看 08:20 盘前、09:26 竞价；执行/复盘按 `docs/TRADING_PLAN_300308_20261218_1231.md` |
-| 自动化 | 08:20 盘前、09:20 分笔、09:26 竞价、09:35 首次提示、11:35 午间、15:08/15:10 复盘、15:30 周报；不自动下单 |
+| 自动化 | 08:15 盘前、08:18 体检、08:20 PWA、09:20 分笔、09:26 竞价、09:35 首次提示、11:35 午间、15:00 收盘快报、15:12 复盘、15:30 周报；LevelWatch 3 秒守护；不自动下单 |
 | 验证 | 焦点报告回归 9/9；价格/账户区分已用自动化测试固定；PWA 业务代码今日未改 |
 
 **当前状态：** 目标已同步为股价口径；12/18 前无交易动作。下一步为 12/18 08:20 盘前，若 L2 14:45 缺口仍未补齐，健康检查继续标 WARN，不影响 3 秒分笔与价格监控。
@@ -214,3 +217,12 @@
 - **仍未解决（中期）**：L2 逐笔成交自动化仍依赖东财客户端页面；真正可靠的方案是 QMT/PTrade/Wind/iFinD 等 L2 API。当前用 3 秒分笔 + 5 分钟 + TickData 快照兜底，L2 缺失不阻塞价格与风控。
 - **L2 实时守护**：`scripts/watch_l2_focus.py` 每 15 秒把 `DealL2File/0_300308.dat`、`TickData/0_300308.dat` 复制到 `research/forward_data/l2_raw/YYYYMMDD/`，文件被客户端清理后保留最后归档；已注册工作日 09:15 的 `HKRadar-L2Watch`（15:05 结束）。它不能强制打开东财 L2 页面，但能避免“打开后缓存又被清掉”导致全天没有原始文件。
 - **回归**：`test_focus_reports.py` 18/18；PWA 业务代码本日未改；相关提交 `523bba0`、`7b7e59d`。
+
+## 12. 2026-12-29 效率整改（用户 15:10 批评后）
+
+用户指出“盘前、盘中、盘后都不及时”。当天逐项承认：09:42:39 破 375.65 漏报 43 分钟、10:11/13:18 两次减仓提示被 V 反否定、15:00 收盘快报拖到 15:10 后。整改落地：
+
+- **`HKRadar-LevelWatch`（09:25–15:00，3 秒）**：`scripts/ml/level_watch_300308.py`，关键位 386.75/381.47/375.65/365/393/400/354.51/350；首次穿越立即 `ALERT`、同侧满 15 分钟 `CONFIRM`，同侧不重复；退出时 15:00；只写 `research/forward_data/logs/level_watch_YYYYMMDD.log` 与 `level_watch_state.json`，**不下单、不改规则/模型**。`--selftest` 6 用例通过。
+- **时点前移**：`HKRadar-FocusPremarket` 08:15、`HKRadar-DataHealth` 08:18、`HKRadar-OpenPWA-Pre` 08:20；目标 **08:25 前盘前结论**；`HKRadar-CloseFlash` 15:00 生成 `close_YYYYMMDD.md`，**15:02 前**发收盘结论；`HKRadar-FocusReview` 15:12，**15:15 前**复盘。旧 13:00 `HKRadar-AfternoonWatch` 已注销（旧阈值 441/435 不再生效）。
+- **验证**：`run_scheduled_task.ps1 -Task levelwatch` / `-Task closeflash` 冒烟通过；任务表 Ready 08:15/08:18/08:20/09:25/15:00/15:12；`LevelWatch` 目前输出到任务日志，**尚未直连聊天/桌面推送**（下一步接通知渠道，不假装已做到）。
+- **仍未解决**：`alert_ledger` 12/29 生产弹窗未同步；L2 live 仍空；TDX/资金流 12/16；全 A 资金流 8.1%；`review` 基准/实盘口径需继续拆分。相关提交 `dbfd4e2`。
