@@ -16,22 +16,23 @@ $Downloads = "D:\Users\11341\Downloads"
 
 $tasks = @(
   @{ Name = "HKRadar-OpenEastmoney"; Task = "openEastmoney"; Time = "09:15"; Hours = 1;  Desc = "自动启动东方财富客户端" },
-  @{ Name = "HKRadar-DataHealth";    Task = "datahealth";    Time = "08:35"; Hours = 1;  Desc = "盘前数据/任务/报告体检（08:30 开机后，08:35 盘前分析前）" },
-  @{ Name = "HKRadar-OpenPWA-Pre";   Task = "openPWA";       Time = "08:33"; Hours = 1;  Desc = "盘前自动打开 PWA（08:33–09:00 盘前分析）" },
-  @{ Name = "HKRadar-FocusPremarket"; Task = "focuspremarket"; Time = "08:32"; Hours = 1; Desc = "CPO/300308 盘前基础稿（08:32；适配 08:30 开机，08:30 后助手再补隔夜消息面）" },
+  @{ Name = "HKRadar-DataHealth";    Task = "datahealth";    Time = "08:18"; Hours = 1;  Desc = "盘前数据/任务/报告体检（08:15 盘前稿前）" },
+  @{ Name = "HKRadar-OpenPWA-Pre";   Task = "openPWA";       Time = "08:20"; Hours = 1;  Desc = "盘前自动打开 PWA（08:20–09:00 盘前分析）" },
+  @{ Name = "HKRadar-FocusPremarket"; Task = "focuspremarket"; Time = "08:15"; Hours = 1; Desc = "CPO/300308 盘前基础稿（08:15；08:25 前助手交付结论）" },
   @{ Name = "HKRadar-Intraday";      Task = "intraday";      Time = "09:20"; Hours = 7;  Desc = "盘中采集：竞价/盘口/资金流" },
   @{ Name = "HKRadar-TicksAuto";     Task = "ticks";         Time = "09:20"; Hours = 7;  Desc = "全自选自动分笔监控（腾讯3秒分笔；不依赖东财页面）" },
 @{ Name = "HKRadar-OpenPWA";       Task = "openPWA";       Time = "09:25"; Hours = 1;  Desc = "自动打开 PWA 页面（观察记录）" },
   @{ Name = "HKRadar-FocusAuction";  Task = "focusauction";  Time = "09:26"; Hours = 1;  Desc = "CPO/300308 09:25 竞价确认（读 auction 记录）" },
 @{ Name = "HKRadar-FocusOpen";     Task = "focusopen";     Time = "09:35"; Hours = 1;  Desc = "CPO/300308 09:35 开盘快照（盘前/竞价→开盘5分钟验证）" },
 @{ Name = "HKRadar-ShadowLive";    Task = "shadowlive";    Time = "10:06"; Hours = 1;  Desc = "影子规则实时观察：10:05 二次冲高失败（不弹窗、不改规则）" },
+@{ Name = "HKRadar-LevelWatch";     Task = "levelwatch";    Time = "09:25"; Hours = 6;  Desc = "300308 3秒关键位守护（386.75/381.47/375.65/365/393/400；只提醒不下单）" },
   @{ Name = "HKRadar-FocusMidday";   Task = "focusmidday";   Time = "11:35"; Hours = 1;  Desc = "CPO/300308 午间自动快照（3秒分笔+资金流）" },
-  @{ Name = "HKRadar-AfternoonWatch"; Task = "afternoonwatch"; Time = "13:00"; Hours = 2; Desc = "300308 午后关键位守护（450.50/439.46/435.09；只提醒不下单）" },
   @{ Name = "HKRadar-OpenPWA-Pool";  Task = "openPWA";       Time = "14:45"; Hours = 1;  Desc = "自动打开 PWA 页面（14:35–15:05 观察池生成；收盘后补生成）" },
   @{ Name = "HKRadar-Announcements"; Task = "announcements"; Time = "18:30"; Hours = 1;  Desc = "公告采集：观察名单最近3天公告（巨潮公开接口）" },
 @{ Name = "HKRadar-L2Daily";       Task = "l2";            Time = "15:05"; Hours = 1;  Desc = "L2 归档/解析/特征/日报" },
+@{ Name = "HKRadar-CloseFlash";     Task = "closeflash";    Time = "15:00"; Hours = 1;  Desc = "300308 15:00 收盘快报（写 close_YYYYMMDD.md；15:02 前主动汇报）" },
 @{ Name = "HKRadar-L2Watch";       Task = "l2watch";       Time = "09:15"; Hours = 6;  Desc = "300308 L2 实时缓存守护：每15秒复制，防临时缓存消失" },
-@{ Name = "HKRadar-FocusReview";   Task = "focusreview";   Time = "15:08"; Hours = 1;  Desc = "CPO/300308 每日自动复盘（15:05 L2后先出日结，15:15 汇报读取）" },
+@{ Name = "HKRadar-FocusReview";   Task = "focusreview";   Time = "15:12"; Hours = 1;  Desc = "CPO/300308 每日自动复盘（15:05 L2后 15:12 出日结，15:15 汇报读取）" },
 @{ Name = "HKRadar-HistoryDaily";  Task = "history";       Time = "19:00"; Hours = 1;  Desc = "历史/收盘采集（19:00 后龙虎榜已发布；涨停/炸板/资金流）" }
 )
 
