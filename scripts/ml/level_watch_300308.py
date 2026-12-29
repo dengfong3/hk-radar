@@ -161,6 +161,9 @@ def load_state(levels):
     try:
         if STATE.exists():
             d = json.loads(STATE.read_text(encoding="utf-8"))
+            # 只加载当天状态；跨日基线重置，避免隔夜跳空把旧 side 当成“穿越”
+            if d.get("date") != datetime.now(TZ).strftime("%Y%m%d"):
+                return
             for st in levels:
                 saved = d.get(st.key) or {}
                 st.last_side = saved.get("last_side")
@@ -174,7 +177,7 @@ def load_state(levels):
 def save_state(levels, price):
     try:
         STATE.parent.mkdir(parents=True, exist_ok=True)
-        d = {}
+        d = {"date": datetime.now(TZ).strftime("%Y%m%d")}
         for st in levels:
             d[st.key] = {"last_side": st.last_side, "first_at": st.first_at,
                          "confirmed": st.confirmed, "last_alert_at": st.last_alert_at,
