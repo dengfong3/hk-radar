@@ -41,8 +41,18 @@ def main():
         acct = json.loads(ap.read_text(encoding="utf-8"))
     except Exception:
         pass
-    pos = acct.get("positions") or []
-    cash = acct.get("cash")
+    act = acct.get("actual") or {}
+    pos = act.get("positions") or acct.get("positions") or []
+    if not pos and act.get("shares"):
+        shares = int(act.get("shares") or 0)
+        pos = [{
+            "code": "300308",
+            "shares": shares,
+            "cost": act.get("cost_fifo") or acct.get("cost") or 0,
+            "sellable_today": max(0, shares - int(act.get("new_locked_today") or 0)),
+        }]
+    cash = act.get("cash") if act.get("cash") is not None else acct.get("cash")
+    realized = act.get("realized")
     lines = [
         "# 300308 收盘快报（%s）" % day,
         "",
@@ -63,6 +73,10 @@ def main():
         lines.append("- 无持仓记录")
     if cash is not None:
         lines.append("- 现金：%.2f 元" % float(cash))
+    if realized is not None:
+        lines.append("- 已实现盈亏（累计）：%+.2f 元" % float(realized))
+    if act.get("new_locked_today"):
+        lines.append("- 今日锁定：%s 股（T+1，下一交易日可卖）" % act.get("new_locked_today"))
     lines += [
         "",
         "## 15:15 复盘需补",
