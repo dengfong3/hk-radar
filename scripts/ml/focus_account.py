@@ -198,7 +198,9 @@ def account_lines(price, title="考核基准与目标（股价主口径 + 账户
     a = load_account()
     shares = int(a["shares"])
     cost = float(a["cost"])
-    cash = float(a["cash"])
+    # top-level cash 是实际现金；基准口径用 base_cash（12/17 基准 80,000）。
+    # 保留兼容：旧 account.json 没有 base_cash 时退回 cash。
+    cash = float(a.get("base_cash", a["cash"]))
     base_price = float(a.get("base_price", 457.99))
     target_price = float(a.get("target_price", 549.59))
     stop_price = float(a.get("stop_price", 435.09))
