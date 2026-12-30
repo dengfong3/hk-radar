@@ -28,6 +28,7 @@ def main():
     logp = os.path.join(ROOT, "research", "forward_data", "logs", "l2_watch_%s.log" % args.date)
     os.makedirs(os.path.dirname(logp), exist_ok=True)
     copied = {}
+    stale_logged = set()
 
     def log(msg):
         line = "%s %s" % (datetime.datetime.now().strftime("%H:%M:%S"), msg)
@@ -48,6 +49,16 @@ def main():
                 st = os.stat(src)
                 if st.st_size <= 0:
                     continue
+                # 2026-12-30 修正：收盘后东财常把昨日 0_300308.dat 留在目录里；
+                # 次日开盘若直接复制，会把昨天的逐笔冒名归档成今天。只接受当日 mtime。
+                src_day = datetime.datetime.fromtimestamp(st.st_mtime).strftime("%Y%m%d")
+                if src_day != args.date:
+                    if name not in stale_logged:
+                        log("STALE_SKIP %s mtime=%s (not today %s)" % (
+                            name, datetime.datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M:%S"), args.date))
+                        stale_logged.add(name)
+                    continue
+                stale_logged.discard(name)
                 key = (st.st_size, int(st.st_mtime))
                 if copied.get(name) == key:
                     continue

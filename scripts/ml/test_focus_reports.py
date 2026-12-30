@@ -230,9 +230,20 @@ class TestFocusReports(unittest.TestCase):
 
     def test_monday_power_on_schedule_is_after_0830(self):
         installer = read(os.path.join(BASE, "scripts", "install_tasks.ps1"))
-        self.assertIn('HKRadar-FocusPremarket"; Task = "focuspremarket"; Time = "08:32"', installer)
-        self.assertIn('HKRadar-OpenPWA-Pre";   Task = "openPWA";       Time = "08:33"', installer)
-        self.assertIn('HKRadar-DataHealth";    Task = "datahealth";    Time = "08:35"', installer)
+        # 2026-12-30：盘前链已前移到 08:15 盘前稿 / 08:18 体检 / 08:20 PWA / 08:25 前交付结论；
+        # 仍在 09:15 开盘前完成，满足“周一 08:30 后再开机也能补跑”的设计目的。
+        self.assertIn('HKRadar-FocusPremarket"; Task = "focuspremarket"; Time = "08:15"', installer)
+        self.assertIn('HKRadar-OpenPWA-Pre";   Task = "openPWA";       Time = "08:20"', installer)
+        self.assertIn('HKRadar-DataHealth";    Task = "datahealth";    Time = "08:18"', installer)
+
+    def test_l2_today_requires_today_mtime(self):
+        """2026-12-30：昨日遗留的 0_300308.dat 不得被误算成今日采集，也不得被 L2Watch 冒名归档。"""
+        health = read(os.path.join(BASE, "scripts", "data_health_check.py"))
+        watch = read(os.path.join(BASE, "scripts", "watch_l2_focus.py"))
+        self.assertIn("def live_today", health)
+        self.assertIn("now.date()", health)
+        self.assertIn("STALE_SKIP", watch)
+        self.assertIn('src_day != args.date', watch)
 
     def test_plan_watch_prefers_today_forward_quotes(self):
         """2026-12-22 事故：09:20 ticks_auto 是昨日分笔；计划监控必须优先读当日 forward 行情。"""

@@ -258,8 +258,17 @@ def check_l2(now: datetime, trading: bool) -> None:
     today_ticks = list((today_dir / "TickData").glob("*.dat")) if (today_dir / "TickData").exists() else []
     live_deal = LIVE_DEAL_DIR / "0_300308.dat"
     live_tick = LIVE_TICK_DIR / "0_300308.dat"
-    today_deal = (live_deal.exists() and live_deal.stat().st_size > 0) or any(p.name == "0_300308.dat" for p in today_deals)
-    today_tick = (live_tick.exists() and live_tick.stat().st_size > 0) or any(p.name == "0_300308.dat" for p in today_ticks)
+    # 2026-12-30 修正：实时缓存文件可能是昨日遗留（例如 12/29 20:51 的 3.4MB 文件）。
+    # 只看“存在且非空”会把昨日缓存误报成今日已采集；必须同时要求 mtime 是今天。
+    def live_today(p: Path) -> bool:
+        try:
+            return (p.exists() and p.stat().st_size > 0
+                    and datetime.fromtimestamp(p.stat().st_mtime).date() == now.date())
+        except OSError:
+            return False
+
+    today_deal = live_today(live_deal) or any(p.name == "0_300308.dat" for p in today_deals)
+    today_tick = live_today(live_tick) or any(p.name == "0_300308.dat" for p in today_ticks)
     if not (today_deal or today_tick):
         if final_due or (now.hour, now.minute) >= (9, 45):
             status = "warn"
