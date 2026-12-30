@@ -31,6 +31,19 @@ def fetch():
     }
 
 
+def sellable_for_date(act, day=None):
+    """T+1 只锁定买入当日；account.json 的 updated_at 不是今天时，全部解锁。
+
+    返回 (今日可卖股数, 今日锁定股数)。避免 12/31 仍按 12/30 的
+    new_locked_today=100 把已解锁的新仓算成锁定。
+    """
+    act = act or {}
+    today = day or datetime.now(TZ).strftime("%Y-%m-%d")
+    updated = str(act.get("updated_at") or "")[:10]
+    locked = int(act.get("new_locked_today") or 0) if updated == today else 0
+    return max(0, int(act.get("shares") or 0) - locked), locked
+
+
 def main():
     q = fetch()
     now = datetime.now(TZ)
@@ -43,13 +56,15 @@ def main():
         pass
     act = acct.get("actual") or {}
     pos = act.get("positions") or acct.get("positions") or []
+    locked_today = 0
     if not pos and act.get("shares"):
         shares = int(act.get("shares") or 0)
+        sellable, locked_today = sellable_for_date(act, now.strftime("%Y-%m-%d"))
         pos = [{
             "code": "300308",
             "shares": shares,
             "cost": act.get("cost_fifo") or acct.get("cost") or 0,
-            "sellable_today": max(0, shares - int(act.get("new_locked_today") or 0)),
+            "sellable_today": sellable,
         }]
     cash = act.get("cash") if act.get("cash") is not None else acct.get("cash")
     realized = act.get("realized")
@@ -75,8 +90,8 @@ def main():
         lines.append("- 现金：%.2f 元" % float(cash))
     if realized is not None:
         lines.append("- 已实现盈亏（累计）：%+.2f 元" % float(realized))
-    if act.get("new_locked_today"):
-        lines.append("- 今日锁定：%s 股（T+1，下一交易日可卖）" % act.get("new_locked_today"))
+    if locked_today:
+        lines.append("- 今日锁定：%s 股（T+1，下一交易日可卖）" % locked_today)
     lines += [
         "",
         "## 15:15 复盘需补",

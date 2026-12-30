@@ -332,6 +332,14 @@ class TestFocusReports(unittest.TestCase):
         self.assertIn("365.00", txt)
         self.assertIn("不再用于新仓", txt)
 
+    def test_close_flash_t1_unlocks_next_day(self):
+        """12/30 买入的新仓在 12/31 应解锁；close_flash 不能沿用昨日锁定数。"""
+        import close_flash_300308 as cf
+        act = {"updated_at": "2026-12-30T13:25:00+08:00", "shares": 200, "new_locked_today": 100}
+        self.assertEqual(cf.sellable_for_date(act, "2026-12-30"), (100, 100))
+        self.assertEqual(cf.sellable_for_date(act, "2026-12-31"), (200, 0))
+        self.assertEqual(cf.sellable_for_date(act, "2027-01-01"), (200, 0))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
