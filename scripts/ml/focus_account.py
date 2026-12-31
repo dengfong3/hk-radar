@@ -91,7 +91,7 @@ def actual_lines(price, a):
         lock_word = "今日 T+1 锁定、下一交易日可卖" if locked > 0 else "已过 T+1、可卖"
         L.append("> 与上表 12/17 基准口径分开：用户 %s %s 以 **%.2f 元买入 %d 股**，现总持仓 **%d 股**（老仓 %d@%.2f + 新仓 %d@%.2f）；新仓 %d 股%s，老仓 %d 股可卖；%s。现金 %s 元；已实现累计 **+%.2f 元**（历史卖出 %d 股）。" % (
             b.get("date", ac_date), b.get("time", ""), float(b.get("price", cost_new)), int(b.get("shares", new_sh)),
-            shares, old_sh, cost_old, new_sh, cost_new, locked, lock_word, old_sh,
+            shares, old_sh, cost_old, new_sh, cost_new, new_sh, lock_word, old_sh,
             "今日未卖出" if ac_date == today else "按用户最新确认未卖出",
             format(float(cash or 0), ",.0f"), float(realized or 0), sum(int(s.get("shares", 100)) for s in sales)))
     elif shares == 0:
@@ -112,8 +112,8 @@ def actual_lines(price, a):
         reb_text = " / ".join("%.2f" % float(x) for x in rebound)
         warn = float(sp.get("warn", lv.get("warn", 365.0)))
         hard = float(sp.get("hard", lv.get("hard", 354.51)))
-        L.append("- 原计划 450.50 / 439.46 / 435.09 已于 12/22 清仓后结束，不再用于当前 200 股；当前实盘：老仓 100@%.2f（可卖）+ 新仓 100@%.2f（今日 T+1 锁定），FIFO 成本 %.4f，现金 %s，已实现 +%.2f（历史卖出，非今日）。" % (
-            cost_old, cost_new, cost_fifo, format(float(cash or 0), ",.0f"), float(realized or 0)))
+        L.append("- 原计划 450.50 / 439.46 / 435.09 已于 12/22 清仓后结束，不再用于当前 200 股；当前实盘：老仓 100@%.2f（可卖）+ 新仓 100@%.2f（%s），FIFO 成本 %.4f，现金 %s，已实现 +%.2f（历史卖出，非今日）。" % (
+            cost_old, cost_new, "今日 T+1 锁定、下一交易日可卖" if locked > 0 else "已过 T+1、可卖", cost_fifo, format(float(cash or 0), ",.0f"), float(realized or 0)))
         L.append("- 当前风控位：**%.2f 警示 / %.2f 硬参考 / 350 下一支撑**；反弹观察 **%s**；不补仓、不摊薄、不自动下单；%s。" % (warn, hard, reb_text, "今日新仓 T+1 锁定，仅老仓可卖" if locked > 0 else "两笔均已过 T+1、均可卖"))
     else:
         L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，%s 后减 100 股，卖出价 %.2f 已确认；按 FIFO 卖出的是老仓。新买 100 股 T+1 锁定，今天不能卖。" % (first_time, float(sale_price)))
@@ -126,7 +126,7 @@ def actual_lines(price, a):
     elif locked > 0:
         lock_txt = "新仓 %d 锁定（T+1，下一交易日可卖）" % locked
     else:
-        lock_txt = "新仓 100 已解锁（T+1 可卖）"
+        lock_txt = "新仓 %d 已解锁（T+1 可卖）" % new_sh
     L.append("| 今日可卖 / 锁定 | **%d 股 / %d 股**（%s） |" % (shares - locked, locked, lock_txt))
     L.append("| FIFO 持仓成本 | **%.4f 元/股**（总成本 %s 元） |" % (cost_fifo, format(total_cost, ",.2f")))
     L.append("| 老仓 / 新仓成本 | %.4f / %.2f |" % (cost_old, cost_new))
