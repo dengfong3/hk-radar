@@ -112,8 +112,8 @@ def actual_lines(price, a):
         reb_text = " / ".join("%.2f" % float(x) for x in rebound)
         warn = float(sp.get("warn", lv.get("warn", 365.0)))
         hard = float(sp.get("hard", lv.get("hard", 354.51)))
-        L.append("- 原计划 450.50 / 439.46 / 435.09 已于 12/22 清仓后结束，不再用于当前 200 股；当前实盘：老仓 100@%.2f（可卖）+ 新仓 100@%.2f（%s），FIFO 成本 %.4f，现金 %s，已实现 +%.2f（历史卖出，非今日）。" % (
-            cost_old, cost_new, "今日 T+1 锁定、下一交易日可卖" if locked > 0 else "已过 T+1、可卖", cost_fifo, format(float(cash or 0), ",.0f"), float(realized or 0)))
+        L.append("- 原计划 450.50 / 439.46 / 435.09 已于 12/22 清仓后结束，不再用于当前 %d 股；当前实盘：老仓 %d@%.2f（可卖）+ 新仓 %d@%.2f（%s），FIFO 成本 %.4f，现金 %s，已实现 +%.2f（历史卖出，非今日）。" % (
+            shares, old_sh, cost_old, new_sh, cost_new, "今日 T+1 锁定、下一交易日可卖" if locked > 0 else "已过 T+1、可卖", cost_fifo, format(float(cash or 0), ",.0f"), float(realized or 0)))
         L.append("- 当前风控位：**%.2f 警示 / %.2f 硬参考 / 350 下一支撑**；反弹观察 **%s**；不补仓、不摊薄、不自动下单；%s。" % (warn, hard, reb_text, "今日新仓 T+1 锁定，仅老仓可卖" if locked > 0 else "两笔均已过 T+1、均可卖"))
     else:
         L.append("> 与上表 12/17 基准口径分开：用户早上 454.99 加 100 股，%s 后减 100 股，卖出价 %.2f 已确认；按 FIFO 卖出的是老仓。新买 100 股 T+1 锁定，今天不能卖。" % (first_time, float(sale_price)))
@@ -184,9 +184,9 @@ def actual_lines(price, a):
         reb_text = " / ".join("%.2f" % float(x) for x in rebound)
         warn = float(sp.get("warn", lv.get("warn", 365.0)))
         hard = float(sp.get("hard", lv.get("hard", 354.51)))
-        L.append("- 原计划 450.50 / 439.46 / 435.09 已于 12/22 清仓后结束，不再用于当前 200 股；当前实盘：老仓 100@%.2f（可卖）+ 新仓 100@%.2f（%s），FIFO 成本 %.4f，现金 %s，已实现 +%.2f（历史卖出，非今日）。" % (
-            cost_old, cost_new, "今日 T+1 锁定、下一交易日可卖" if locked > 0 else "已过 T+1、可卖", cost_fifo, format(float(cash or 0), ",.0f"), float(realized or 0)))
-        L.append("- 当前风控位：**%.2f 警示 / %.2f 硬参考 / 350 下一支撑**；反弹观察 **%s**；不补仓、不摊薄、不自动下单；今日 365 盘中失守、收盘收回，明日两笔均已过 T+1。当前以每日盘前/盘中/收盘报告的关键位与纪律为准。" % (warn, hard, reb_text))
+        L.append("- 原计划 450.50 / 439.46 / 435.09 已于 12/22 清仓后结束，不再用于当前 %d 股；当前实盘：老仓 %d@%.2f（可卖）+ 新仓 %d@%.2f（%s），FIFO 成本 %.4f，现金 %s，已实现 +%.2f（历史卖出，非今日）。" % (
+            shares, old_sh, cost_old, new_sh, cost_new, "今日 T+1 锁定、下一交易日可卖" if locked > 0 else "已过 T+1、可卖", cost_fifo, format(float(cash or 0), ",.0f"), float(realized or 0)))
+        L.append("- 当前风控位：**%.2f 警示 / %.2f 硬参考 / 350 下一支撑**；反弹观察 **%s**；不补仓、不摊薄、不自动下单；%s。当前以每日盘前/盘中/收盘报告的关键位与纪律为准。" % (warn, hard, reb_text, "今日新仓 T+1 锁定，仅老仓可卖" if locked > 0 else "老仓已过 T+1、可卖"))
     else:
         L.append("- 原计划是“200 股 + 80,000 现金”；实盘后仍是 200 股，但其中 100 股为今日新买、锁定至 12/22；成本由 393.5876 抬到 424.2876（FIFO），现金不再足额 80,000。上表的“全部可卖/现金 80,000/历史成本 393.5876”是 **12/17 基准记录**，不是当前实盘，风险判断以后文实际持仓为准。")
         L.append("- 今日 450.50 已触发减 100；用户已减 100。若今日跌破 439.46/435.09，200 股方案下今日最多再卖 100 老仓，新买 100 无法当日卖出，隔夜风险更大；若按原计划风险口径降到总仓 100，还需再卖 100 老仓（剩 100 新仓锁定到明天）。")
